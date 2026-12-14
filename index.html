@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SYNTH-LAB // Arun Krishnan — Native Security &amp; Mobile Platform Engineer</title>
+  <meta name="description" content="Engineering spec-sheet and interactive systems portfolio of Arun Krishnan — Software Engineer specializing in Native Security, Mobile Platform, Media/Graphics pipelines, and Multi-Agent AI systems (8+ years).">
+  <meta name="author" content="Arun Krishnan">
+  <meta name="color-scheme" content="light dark">
+  <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <div class="sr-only" id="live-announcer" aria-live="polite" aria-atomic="true"></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#about" aria-label="SYNTH-LAB — Arun Krishnan, back to top">
+        <span class="brand-led" aria-hidden="true"></span>
+        <span class="brand-code">SYNTH-LAB</span>
+        <span class="brand-sep" aria-hidden="true">//</span>
+        <span class="brand-name">Arun Krishnan</span>
+      </a>
+
+      <nav class="primary-nav" id="primary-nav" aria-label="Primary navigation">
+        <ul class="nav-list">
+          <li><a class="nav-link" href="#about">00.Spec</a></li>
+          <li><a class="nav-link" href="#systems">01.Systems</a></li>
+          <li><a class="nav-link" href="#capabilities">02.Pinout</a></li>
+          <li><a class="nav-link" href="#contact">03.I/O</a></li>
+        </ul>
+      </nav>
+
+      <div class="header-controls">
+        <button
+          type="button"
+          class="ctrl-btn quick-jump-trigger"
+          id="quick-jump-trigger"
+          aria-haspopup="dialog"
+          aria-controls="quick-jump-dialog"
+          aria-label="Open quick jump command palette (Ctrl+K or /)"
+        >
+          <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <span class="ctrl-label">Jump</span>
+          <kbd class="kbd-hint" aria-hidden="true">Ctrl+K</kbd>
+        </button>
+
+        <button
+          type="button"
+          class="ctrl-btn theme-toggle"
+          id="theme-toggle"
+          aria-label="Switch to Darkroom theme"
+          aria-pressed="false"
+        >
+          <span class="switch-track" aria-hidden="true">
+            <span class="switch-thumb"></span>
+          </span>
+          <span class="theme-label" id="theme-label">Daylight</span>
+        </button>
+
+        <button
+          type="button"
+          class="ctrl-btn nav-toggle"
+          id="nav-toggle"
+          aria-controls="primary-nav"
+          aria-expanded="false"
+          aria-label="Toggle navigation menu"
+        >
+          <svg class="icon icon-menu" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h16"></path>
+          </svg>
+          <svg class="icon icon-close" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6l-12 12"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- SECTION 00: PRODUCT MASTHEAD & HARDWARE SPEC PLATE -->
+    <section id="about" class="masthead-section" aria-labelledby="hero-heading">
+      <div class="container masthead-grid">
+        <div class="masthead-primary">
+          <div class="eyebrow-row">
+            <span class="status-pill">
+              <span class="led-dot" aria-hidden="true"></span>
+              <span>8+ YEARS PRODUCTION CRAFT</span>
+            </span>
+            <span class="mono-tag">REV 2026.12</span>
+          </div>
+
+          <h1 id="hero-heading" class="hero-title">Arun Krishnan</h1>
+          <p class="hero-role">Software Engineer — Native Security &amp; Mobile Platform</p>
+
+          <p class="hero-summary">
+            Designing deterministic multi-agent AI pipelines, low-latency <code>MediaCodec</code> / OpenGL
+            video engines, and hardened enterprise Android architectures. Built for measurable throughput,
+            memory safety, and zero-drama production scale.
+          </p>
+
+          <div class="hero-meta">
+            <span class="meta-chip">
+              <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+                <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+              </svg>
+              <span>BCA, MG University, Kerala</span>
+            </span>
+            <span class="meta-chip">
+              <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="10" rx="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+              <span>Native Security &amp; OEM DPM</span>
+            </span>
+          </div>
+
+          <div class="hero-actions" role="group" aria-label="Primary actions and profile links">
+            <a class="btn btn-primary" href="#systems">
+              <span>Inspect 06 Systems</span>
+              <svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14M13 5l7 7-7 7"></path>
+              </svg>
+            </a>
+
+            <button
+              type="button"
+              class="btn btn-secondary copy-email-btn"
+              data-copy-email="arunkrishnan453@gmail.com"
+            >
+              <svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span class="copy-label">Copy Email</span>
+            </button>
+
+            <a
+              class="btn btn-ghost"
+              href="https://github.com/h4xi0n"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="GitHub profile (opens in new tab)"
+            >
+              <span>GitHub</span>
+              <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7 17 17 7M7 7h10v10"></path>
+              </svg>
+            </a>
+
+            <a
+              class="btn btn-ghost"
+              href="https://linkedin.com/in/arunkrishnan453/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="LinkedIn profile (opens in new tab)"
+            >
+              <span>LinkedIn</span>
+              <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7 17 17 7M7 7h10v10"></path>
+              </svg>
+            </a>
+          </div>
+        </div>
+
+        <aside class="spec-plate" aria-label="Engineering datasheet summary">
+          <div class="plate-header">
+            <span class="plate-title">INSTRUMENT SPEC PLATE</span>
+            <span class="plate-id">UNIT // AK-08</span>
+          </div>
+          <dl class="plate-grid">
+            <div class="plate-cell">
+              <dt>EXPERIENCE</dt>
+              <dd>8+ Years</dd>
+            </div>
+            <div class="plate-cell">
+              <dt>SHIPPED MODULES</dt>
+              <dd>06 Flagship</dd>
+            </div>
+            <div class="plate-cell">
+              <dt>DOMAIN COVERAGE</dt>
+              <dd>AI &bull; Media &bull; Security</dd>
+            </div>
+            <div class="plate-cell">
+              <dt>OSS REPOSITORIES</dt>
+              <dd>VEAS &bull; MAS</dd>
+            </div>
+            <div class="plate-cell">
+              <dt>CORE RUNTIMES</dt>
+              <dd>Kotlin &bull; Python &bull; C/GLSL</dd>
+            </div>
+            <div class="plate-cell">
+              <dt>BENCHMARK GAINS</dt>
+              <dd>2x Boot &bull; 40% SDK</dd>
+            </div>
+          </dl>
+          <div class="plate-footer">
+            <span>KEYBOARD: <kbd>Ctrl+K</kbd> or <kbd>/</kbd> Quick Jump</span>
+            <span class="plate-status">STATUS: READY</span>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- SECTION 01: FLAGSHIP SYSTEMS WORKBENCH -->
+    <section id="systems" class="workbench-section" aria-labelledby="systems-heading">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <p class="section-kicker">01 // FLAGSHIP SYSTEMS WORKBENCH</p>
+            <h2 id="systems-heading" class="section-title">Shipped Engineering Modules</h2>
+          </div>
+          <p class="section-desc">
+            Select any module in the rail to inspect its pipeline topology, bottlenecks solved,
+            API surface, and verified production outcomes.
+          </p>
+        </div>
+
+        <div class="filter-bar" role="group" aria-label="Filter systems by engineering domain">
+          <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">
+            <span>All</span>
+            <span class="filter-count" data-count-for="all">6</span>
+          </button>
+          <button type="button" class="filter-btn" data-filter="ai" aria-pressed="false">
+            <span>Agentic AI &amp; Tooling</span>
+            <span class="filter-count" data-count-for="ai">2</span>
+          </button>
+          <button type="button" class="filter-btn" data-filter="media" aria-pressed="false">
+            <span>Media &amp; Graphics</span>
+            <span class="filter-count" data-count-for="media">2</span>
+          </button>
+          <button type="button" class="filter-btn" data-filter="security" aria-pressed="false">
+            <span>Security &amp; Enterprise</span>
+            <span class="filter-count" data-count-for="security">2</span>
+          </button>
+        </div>
+
+        <div class="workbench-layout">
+          <!-- MODULE RAIL (visible when JS enabled) -->
+          <div class="module-rail" id="module-rail" role="tablist" aria-label="Flagship engineering modules">
+            <button
+              type="button"
+              class="rail-item"
+              role="tab"
+              id="tab-veas"
+              aria-selected="true"
+              aria-controls="mod-veas"
+              data-module-target="veas"
+              data-category="ai"
+            >
+              <span class="rail-top">
+                <span class="rail-code">MOD-01</span>
+                <span class="badge badge-oss">GitHub OSS</span>
+              </span>
+              <span class="rail-title">Video Editor Agent System (VEAS)</span>
+              <span class="rail-metric">6-Tier Deterministic</span>
+            </button>
+
+            <button
+              type="button"
+              class="rail-item"
+              role="tab"
+              id="tab-mas"
+              aria-selected="false"
+              aria-controls="mod-mas"
+              data-module-target="mas"
+              data-category="ai"
+            >
+              <span class="rail-top">
+                <span class="rail-code">MOD-02</span>
+                <span class="badge badge-oss">GitHub OSS</span>
+              </span>
+              <span class="rail-title">MAS Cursor Framework</span>
+              <span class="rail-metric">S/M/L Token-Efficient</span>
+            </button>
+
+            <button
+              type="button"
+              class="rail-item"
+              role="tab"
+              id="tab-video-sdk"
+              aria-selected="false"
+              aria-controls="mod-video-sdk"
+              data-module-target="video-sdk"
+              data-category="media"
+            >
+              <span class="rail-top">
+                <span class="rail-code">MOD-03</span>
+                <span class="badge badge-anon">Anonymized</span>
+              </span>
+              <span class="rail-title">Modular Mobile Video Editor SDK</span>
+              <span class="rail-metric">~40% Faster Integration</span>
+            </button>
+
+            <button
+              type="button"
+              class="rail-item"
+              role="tab"
+              id="tab-streaming"
+              aria-selected="false"
+              aria-controls="mod-streaming"
+              data-module-target="streaming"
+              data-category="media"
+            >
+              <span class="rail-top">
+                <span class="rail-code">MOD-04</span>
+                <span class="badge badge-anon">Anonymized &bull; 100K+</span>
+              </span>
+              <span class="rail-title">Consumer Video &amp; Streaming Platform</span>
+              <span class="rail-metric">~2x Cold Start (3.5s→1.8s)</span>
+            </button>
+
+            <button
+              type="button"
+              class="rail-item"
+              role="tab"
+              id="tab-enterprise-mdm"
+              aria-selected="false"
+              aria-controls="mod-enterprise-mdm"
+              data-module-target="enterprise-mdm"
+              data-category="security"
+            >
+              <span class="rail-top">
+                <span class="rail-code">MOD-05</span>
+                <span class="badge badge-anon">Anonymized</span>
+              </span>
+              <span class="rail-title">Enterprise Mobility &amp; Device Security</span>
+              <span class="rail-metric">OEM-Strict Kiosk &amp; DPM</span>
+            </button>
+
+            <button
+              type="button"
+              class="rail-item"
+              role="tab"
+              id="tab-parental-ctrl"
+              aria-selected="false"
+              aria-controls="mod-parental-ctrl"
+              data-module-target="parental-ctrl"
+              data-category="security"
+            >
+              <span class="rail-top">
+                <span class="rail-code">MOD-06</span>
+                <span class="badge badge-anon">Anonymized</span>
+              </span>
+              <span class="rail-title">Role-Based Parental &amp; Device Control</span>
+              <span class="rail-metric">Shared Core Multi-Module</span>
+            </button>
+          </div>
+
+          <!-- SPEC INSPECTOR STAGE (All 6 modules present in DOM for no-JS & progressive enhancement) -->
+          <div class="spec-stage" id="spec-inspector-stage">
+            <!-- MOD-01: VEAS -->
+            <article
+              class="spec-sheet"
+              id="mod-veas"
+              data-module-id="veas"
+              data-category="ai"
+              data-active="true"
+            >
+              <details class="spec-details" open>
+                <summary class="spec-summary-toggle">
+                  <span class="spec-id">MOD-01</span>
+                  <span class="spec-summary-title">Video Editor Agent System (VEAS)</span>
+                  <span class="badge badge-oss">GitHub OSS</span>
+                </summary>
+
+                <div class="spec-body">
+                  <header class="spec-header">
+                    <div>
+                      <div class="spec-meta-row">
+                        <span class="spec-code">MOD-01 // AGENTIC MEDIA PIPELINE</span>
+                        <span class="badge badge-oss">GitHub OSS</span>
+                      </div>
+                      <h3 class="spec-title">Video Editor Agent System (VEAS)</h3>
+                      <p class="spec-subtitle">
+                        6-tier deterministic multi-agent post-production assembly line running air-gapped on local compute.
+                      </p>
+                    </div>
+                    <div class="spec-header-actions">
+                      <span class="headline-metric">6-Tier Deterministic</span>
+                      <a
+                        class="btn btn-secondary btn-sm"
+                        href="https://github.com/h4xi0n/video-editor-agent-system"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <span>View Repo</span>
+                        <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M7 17 17 7M7 7h10v10"></path>
+                        </svg>
+                      </a>
+                    </div>
+                  </header>
+
+                  <div class="pipeline-box" aria-label="Interactive pipeline topology for VEAS">
+                    <div class="pipeline-header">
+                      <span class="pipeline-label">PIPELINE TOPOLOGY (CLICK STAGE TO INSPECT)</span>
+                      <span class="pipeline-hint">4 DETERMINISTIC STAGES</span>
+                    </div>
+                    <div class="pipeline-track" role="group" aria-label="VEAS pipeline stages">
+                      <button
+                        type="button"
+                        class="stage-node"
+                        aria-pressed="true"
+                        data-stage-index="0"
+                        data-stage-detail="Air-gapped media ingest runs PySceneDetect shot-boundary indexing alongside faster-whisper local ASR to emit frame-accurate word timestamps and scene metadata without cloud calls."
+                      >
+                        <span class="stage-step">01</span>
+                        <span class="stage-name">Ingest &amp; ASR</span>
+                      </button>
+                      <span class="stage-wire" aria-hidden="true"></span>
+                      <button
+                        type="button"
+                        class="stage-node"
+                        aria-pressed="false"
+                        data-stage-index="1"
+                        data-stage-detail="Director, Editor, Colorist, and Sound agents exchange strict JSON edit-decision contracts so cuts, transitions, and LUT intents are deterministic and reproducible."
+                      >
+                        <span class="stage-step">02</span>
+                        <span class="stage-name">6-Tier Plan</span>
+                      </button>
+                      <span class="stage-wire" aria-hidden="true"></span>
+                      <button
+                        type="button"
+                        class="stage-node"
+                        aria-pressed="false"
+                        data-stage-index="2"
+                        data-stage-detail="Out-of-core FFmpeg filtergraph executes chunked segments to prevent OOM, applying style transfer, FFT cross-correlation audio sync, EBU R128 mastering, and kinetic subtitles."
+                      >
+                        <span class="stage-step">03</span>
+                        <span class="stage-name">FFmpeg Render</span>
+                      </button>
+                      <span class="stage-wire" aria-hidden="true"></span>
+                      <button
+                        type="button"
+                        class="stage-node"
+                        aria-pressed="false"
+                        data-stage-index="3"
+                        data-stage-detail="QC Quartet verifies frame integrity, A/V drift tolerance, loudness ceiling (-14 LUFS / -1 dBTP), and subtitle safe-zones before the Master Reviewer approves output."
+                      >
+                        <span class="stage-step">04</span>
+                        <span class="stage-name">QC Quartet</span>
+                      </button>
+                    </div>
+                    <div class="stage-readout" data-stage-readout aria-live="polite">
+                      <span class="readout-prefix">STAGE 01 NOTE:</span>
+                      <span class="readout-text">Air-gapped media ingest runs PySceneDetect shot-boundary indexing alongside faster-whisper local ASR to emit frame-accurate word timestamps and scene metadata without cloud calls.</span>
+                    </div>
+                  </div>
+
+                  <div class="facets-grid">
+                    <div class="facet-card">
+                      <h4>Architecture &amp; Pipeline</h4>
+                      <p>
+                        Separates editorial planning from media execution across 6 deterministic tiers
+                        (Director &rarr; Ingest &rarr; Editor &rarr; Colorist/Sound &rarr; QC Quartet &rarr; Master Reviewer),
+                        compiling agent decisions into reproducible <code>FFmpeg</code> complex filtergraphs.
+                      </p>
+                    </div>
+                    <div class="facet-card">
+                      <h4>Bottlenecks Solved</h4>
+                      <p>
+                        Eliminated OOM crashes on long-form timelines via out-of-core chunked segment processing;
+                        solved multi-track A/V drift using FFT cross-correlation audio sync; standardized broadcast
+                        dynamics with two-pass <code>EBU R128</code> loudness mastering.
+                      </p>
+                    </div>
+                    <div class="facet-card">
+                      <h4>Stack &amp; APIs</h4>
+                      <ul class="tag-list">
+                        <li>Python</li>
+                        <li>FFmpeg Filtergraphs</li>
+                        <li>faster-whisper</li>
+                        <li>PySceneDetect</li>
+                        <li>FFT Audio Sync</li>
+                        <li>EBU R128</li>
+                        <li>Style Transfer</li>
+                        <li>Kinetic Subtitles</li>
+                      </ul>
+                    </div>
+                    <div class="facet-card">
+                      <h4>Verified Outcomes</h4>
+                      <p>
+                        100% air-gapped local execution with zero cloud dependencies, deterministic repeatable
+                        exports, automated QC Quartet defect gating, and bounded RAM usage under heavy timelines.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </details>
+            </article>
+
+            <!-- MOD-02: MAS Cursor Framework -->
+            <article
+              class="spec-sheet"
+              id="mod-mas"
+              data-module-id="mas"
+              data-category="ai"
+              data-active="false"
+            >
+              <details class="spec-details" open>
+                <summary class="spec-summary-toggle">
+                  <span class="spec-id">MOD-02</span>
+                  <span class="spec-summary-title">MAS Cursor Framework</span>
+                  <span class="badge badge-oss">GitHub OSS</span>
+                </summary>
+
+                <div class="spec-body">
+                  <header class="spec-header">
+                    <div>
+                      <div class="spec-meta-row">
+                        <span class="spec-code">MOD-02 // MULTI-AGENT SDLC</span>
+                        <span class="badge badge-oss">GitHub OSS</span>
+                      </div>
+                      <h3 class="spec-title">MAS Cursor Framework</h3>
+                      <p class="spec-subtitle">
+                        Modular multi-agent SDLC orchestration with S/M/L token-efficient pipelines and automated verification gates.
+                      </p>
+                    </div>
+                    <div class="spec-header-actions">
+                      <span class="headline-metric">S/M/L Token-Efficient</span>
+                      <a
+                        class="btn btn-secondary btn-sm"
+                        href="https://github.com/h4xi0n/mas-cursor-framework"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <span>View Repo</span>
+                        <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M7 17 17 7M7 7h10v10"></path>
+                        </svg>
+                      </a>
+                    </div>
+                  </header>
+
+                  <div class="pipeline-box" aria-label="Interactive pipeline topology for MAS Cursor Framework">
+                    <div class="pipeline-header">
+                      <span class="pipeline-label">PIPELINE TOPOLOGY (CLICK STAGE TO INSPECT)</span>
+                      <span class="pipeline-hint">4 ORCHESTRATION STAGES</span>
+                    </div>
+                    <div class="pipeline-track" role="group" aria-label="MAS pipeline stages">
+                      <button
+                        type="button"
+                        class="stage-node"
+                        aria-pressed="true"
+                        data-stage-index="0"
+                        data-stage-detail="Spec Reader and PM distill requirements into scoped briefs (.ai/context/prds/, specs/) with strict read-order rules so downstream agents never bloat context."
+                      >
+                        <span class="stage-step">01</span>
+                        <span class="stage-name">Spec Reader</span>
+                      </button>
+                      <span class="stage-wire" aria-hidden="true"></span>
+                      <button
+                        type="button"
+                        class="stage-node"
+                        aria-pressed="false"
+                        data-stage-index="1"
+                        data-stage-detail="Planner and Architect produce dependency-ordered task plans and interface contracts, choosing S/M/L or MAS Lite execution tiers based on change blast radius."
+                      >
+                        <span class="stage-step">02</span>
+                        <span class="stage-name">Plan &amp; Arch</span>
+                      </button>
+                      <span class="stage-wire" aria-hidden="true"></span>
+                      <button
+                        type="button"
+                        class="stage-node"
+                        aria-pressed="false"
+                        data-stage-index="2"
+                        data-stage-detail="Dev and Bug Fix specialists execute via structured markdown handoffs (BRIEF_PATH + SECTIONS: slicing), isolating implementation from coordinator routing."
+                      >
+                        <span class="stage-step">03</span>
+                        <span class="stage-name">Dev Handoffs</span>
+                      </button>
+                      <span class="stage-wire" aria-hidden="true"></span>
+                      <button
+                        type="button"
+                        class="stage-node"
+                        aria-pressed="false"
+                        data-stage-index="3"
+                        data-stage-detail="Lifecycle hooks, Test Executor, Documenter, multi-stage Reviewer, and Commit Specialist enforce automated verification before any change is accepted."
+                      >
+                        <span class="stage-step">04</span>
+                        <span class="stage-name">Verify &amp; Gate</span>
+                      </button>
+                    </div>
+                    <div class="stage-readout" data-stage-readout aria-live="polite">
+                      <span class="readout-prefix">STAGE 01 NOTE:</span>
+                      <span class="readout-text">Spec Reader and PM distill requirements into scoped briefs (.ai/context/prds/, specs/) with strict read-order rules so downstream agents never bloat context.</span>
+                    </div>
+                  </div>
+
+                  <div class="facets-grid">
+                    <div class="facet-card">
+                      <h4>Architecture &amp; Pipeline</h4>
+                      <p>
+                        Role-isolated SDLC assembly line (Spec Reader, Planner, Architect, Dev, Bug Fix,
+                        Documenter, Reviewer, Commit) driven by deterministic markdown handoffs, read-order
+                        contracts, and <code>MAS Lite</code> fast-paths.
+                      </p>
+                    </div>
+                    <div class="facet-card">
+                      <h4>Bottlenecks Solved</h4>
+                      <p>
+                        Prevented agent context exhaustion and hallucinated scope creep by introducing
+                        <code>S/M/L</code> pipeline sizing, <code>SECTIONS:</code>-sliced brief reads, and
+                        mandatory verification hooks between specialist handoffs.
+                      </p>
+                    </div>
+                    <div class="facet-card">
+                      <h4>Stack &amp; APIs</h4>
+                      <ul class="tag-list">
+                        <li>Markdown Handoffs</li>
+                        <li>S/M/L Pipelines</li>
+                        <li>MAS Lite</li>
+                        <li>Lifecycle Hooks</li>
+                        <li>Automated Verification</li>
+                        <li>Multi-Stage Reviewer</li>
+                      </ul>
+                    </div>
+                    <div class="facet-card">
+                      <h4>Verified Outcomes</h4>
+                      <p>
+                        Predictable, auditable multi-agent engineering runs with strict role boundaries,
+                        lower token overhead per task, and automated pre-commit quality gates.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </details>
+            </article>
+
+            <!-- MOD-03: Modular Mobile Video Editor SDK -->
+            <article
+              class="spec-sheet"
+              id="mod-video-sdk"
+              data-module-id="video-sdk"
+              data-category="media"
+              data-active="false"
+            >
+              <details class="spec-details" open>
+                <summary class="spec-summary-toggle">
+                  <span class="spec-id">MOD-03</span>
+                  <span class="spec-summary-title">Modular Mobile Video Editor SDK</span>
+                  <span class="badge badge-anon">Anonymized</span>
+                </summary>
+
+                <div class="spec-body">
+                  <header class="spec-header">
+                    <div>
+                      <div class="spec-meta-row">
+                        <span class="spec-code">MOD-03 // MOBILE MEDIA ENGINE</span>
+                        <span class="badge badge-anon">Anonymized Production</span>
+                      </div>
+                      <h3 class="spec-title">Modular Mobile Video Editor SDK</h3>
+                      <p class="spec-subtitle">
+                        Drop-in native video capture, OpenGL LUT grading, and hardware MediaCodec export SDK for client apps.
+                      </p>
+                    </div>
+                    <div class="spec-header-actions">
+                      <span class="headline-metric">~40% Faster Integration</span>
+                    </div>
+                  </header>
+
+                  <div class="pipeline-box" aria-label="Interactive pipeline topology for Modular Mobile Video Editor SDK">
+                    <div class="pipeline-header">
+                      <span class="pipeline-label">PIPELINE TOPOLOGY (CLICK STAGE TO INSPECT)</span>
+                      <span class="pipeline-hint">4 REAL-TIME STAGES</span>
+                    </div>
+                    <div class="pipeline-track" role="group" aria-label="Video SDK pipeline stages">
+                      <button
+                        type="button"
+                        class="stage-node"
+                        aria-pressed="true"
+                        data-stage-index="0"
+                        data-stage-detail="Multi-lens camera capture pipeline manages synchronized surface textures, hardware frame timestamps, and seamless lens switching without preview stalls."
+                      >
+                        <span class="stage-step">01</span>
+                        <span class="stage-name">Multi-Lens</span>
+                      </button>
+                      <span class="stage-wire" aria-hidden="true"></span>
+                      <button
+                        type="button"
+                        class="stage-node"
+                        aria-pressed="false"
+                        data-stage-index="1"
+                        data-stage-detail="OpenGL ES / GLSL shader stage samples 3D LUT textures and composites stickers, text, and transitions in real time at 60 fps."
+                      >
+                        <span class="stage-step">02</span>
+                        <span class="stage-name">OpenGL LUT</span>
+                      </button>
+                      <span class="stage-wire" aria-hidden="true"></span>
+                      <button
+                        type="button"
+                        class="stage-node"
+                        aria-pressed="false"
+                        data-stage-index="2"
+                        data-stage-detail="Non-destructive timeline model handles frame-accurate trimming, multi-clip merging, and time-aligned overlay tracks with deterministic seek."
+                      >
+                        <span class="stage-step">03</span>
+                        <span class="stage-name">Trim &amp; Merge</span>
+                      </button>
+                      <span class="stage-wire" aria-hidden="true"></span>
+                      <button
+                        type="button"
+                        class="stage-node"
+                        aria-pressed="false"
+                        data-stage-index="3"
+                        data-stage-detail="Hardware MediaCodec + MediaMuxer export loop tunes EGL surface pacing and buffer queue backpressure to maximize throughput and eliminate frame drops."
+                      >
+                        <span class="stage-step">04</span>
+                        <span class="stage-name">MediaCodec</span>
+                      </button>
+                    </div>
+                    <div class="stage-readout" data-stage-readout aria-live="polite">
+                      <span class="readout-prefix">STAGE 01 NOTE:</span>
+                      <span class="readout-text">Multi-lens camera capture pipeline manages synchronized surface textures, hardware frame timestamps, and seamless lens switching without preview stalls.</span>
+                    </div>
+                  </div>
+
+                  <div class="facets-grid">
+                    <div class="facet-card">
+                      <h4>Architecture &amp; Pipeline</h4>
+                      <p>
+                        Modularized capture, GLSL filter rendering, timeline editing (trimming, merging,
+                        overlays), and hardware export behind clean Kotlin facade contracts so host apps
+                        integrate features independently.
+                      </p>
+                    </div>
+                    <div class="facet-card">
+                      <h4>Bottlenecks Solved</h4>
+                      <p>
+                        Fixed <code>MediaCodec</code> surface buffer starvation and thermal frame-drop spikes
+                        across diverse mobile GPUs by tuning EGL presentation timestamps and decoder/encoder
+                        drain loops.
+                      </p>
+                    </div>
+                    <div class="facet-card">
+                      <h4>Stack &amp; APIs</h4>
+                      <ul class="tag-list">
+                        <li>Kotlin</li>
+                        <li>OpenGL ES / GLSL</li>
+                        <li>3D LUT Filters</li>
+                        <li>MediaCodec</li>
+                        <li>MediaMuxer</li>
+                        <li>Multi-Lens Capture</li>
+                        <li>EGL Surfaces</li>
+                      </ul>
+                    </div>
+                    <div class="facet-card">
+                      <h4>Verified Outcomes</h4>
+                      <p>
+                        Reduced client app integration effort by <code>~40%</code>, delivered smooth real-time
+                        OpenGL LUT previews, and achieved reliable hardware-accelerated export throughput.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </details>
+            </article>
+
+            <!-- MOD-04: High-Scale Consumer Video & Streaming Platform Revamp -->
+            <article
+              class="spec-sheet"
+              id="mod-streaming"
+              data-module-id="streaming"
+              data-category="media"
+              data-active="false"
+            >
+              <details class="spec-details" open>
+                <summary class="spec-summary-toggle">
+                  <span class="spec-id">MOD-04</span>
+                  <span class="spec-summary-title">High-Scale Consumer Video &amp; Streaming Platform</span>
+                  <span class="badge badge-anon">Anonymized &bull; 100K+</span>
+                </summary>
+
+                <div class="spec-body">
+                  <header class="spec-header">
+                    <div>
+                      <div class="spec-meta-row">
+                        <span class="spec-code">MOD-04 // 100K+ CONSUMER STREAMING</span>
+                        <span class="badge badge-anon">Anonymized Production</span>
+                      </div>
+                      <h3 class="spec-title">High-Scale Consumer Video &amp; Streaming Platform Revamp</h3>
+                      <p class="spec-subtitle">
+                        End-to-end performance, media component reuse, OAuth/OIDC auth, billing, and CI/CD overhaul at 100K+ scale.
+                      </p>
+                    </div>
+                    <div class="spec-header-actions">
+                      <span class="headline-metric">~2x Cold Start (3.5s&rarr;1.8s)</span>
+                    </div>
+                  </header>
+
+                  <div class="pipeline-box" aria-label="Interactive pipeline topology for Streaming Platform Revamp">
+                    <div class="pipeline-header">
+                      <span class="pipeline-label">PIPELINE TOPOLOGY (CLICK STAGE TO INSPECT)</span>
+                      <span class="pipeline-hint">4 PLATFORM LAYERS</span>
+                    </div>
+                    <div class="pipeline-track" role="group" aria-label="Streaming platform layers">
+                      <button
+                        type="button"
+                        class="stage-node"
+                        aria-pressed="true"
+                        data-stage-index="0"
+                        data-stage-detail="Profiled Application.onCreate() bottlenecks, deferred non-critical SDK initialization, and trimmed DI graph hydration to halve cold startup from ~3.5s to ~1.8s."
+                      >
+                        <span class="stage-step">01</span>
+                        <span class="stage-name">2x Cold Start</span>
+                      </button>
+                      <span class="stage-wire" aria-hidden="true"></span>
+                      <button
+                        type="button"
+                        class="stage-node"
+                        aria-pressed="false"
+                        data-stage-index="1"
+                        data-stage-detail="Built reusable media playback and feed surface components with pooled player instances and lifecycle-aware state recovery across orientation and background shifts."
+                      >
+                        <span class="stage-step">02</span>
+                        <span class="stage-name">Media Core</span>
+                      </button>
+                      <span class="stage-wire" aria-hidden="true"></span>
+                      <button
+                        type="button"
+                        class="stage-node"
+                        aria-pressed="false"
+                        data-stage-index="2"
+                        data-stage-detail="Hardened OAuth/OIDC tokenized authentication with single-flight refresh locking and integrated Google Play Billing + payment flows with idempotent entitlement checks."
+                      >
+                        <span class="stage-step">03</span>
+                        <span class="stage-name">Auth &amp; Billing</span>
+                      </button>
+                      <span class="stage-wire" aria-hidden="true"></span>
+                      <button
+                        type="button"
+                        class="stage-node"
+                        aria-pressed="false"
+                        data-stage-index="3"
+                        data-stage-detail="Established GitLab/Jenkins CI/CD pipelines with JUnit/Mockito regression suites and AI-assisted development workflows, boosting team delivery efficiency by +25%."
+                      >
+                        <span class="stage-step">04</span>
+                        <span class="stage-name">CI/CD &amp; AI</span>
+                      </button>
+                    </div>
+                    <div class="stage-readout" data-stage-readout aria-live="polite">
+                      <span class="readout-prefix">STAGE 01 NOTE:</span>
+                      <span class="readout-text">Profiled Application.onCreate() bottlenecks, deferred non-critical SDK initialization, and trimmed DI graph hydration to halve cold startup from ~3.5s to ~1.8s.</span>
+                    </div>
+                  </div>
+
+                  <div class="facets-grid">
+                    <div class="facet-card">
+                      <h4>Architecture &amp; Pipeline</h4>
+                      <p>
+                        Re-architected a <code>100K+</code> user streaming app around modular reusable media
+                        components, single-flight <code>OAuth/OIDC</code> token management, and resilient
+                        <code>Play Billing</code> + payment checkout flows.
+                      </p>
+                    </div>
+                    <div class="facet-card">
+                      <h4>Bottlenecks Solved</h4>
+                      <p>
+                        Eliminated main-thread startup stalls (`~3.5s` &rarr; `~1.8s`), resolved token-refresh
+                        race conditions and playback crashes that suppressed store rating (`~2.0` &rarr; `3.7`),
+                        and automated manual release gates.
+                      </p>
+                    </div>
+                    <div class="facet-card">
+                      <h4>Stack &amp; APIs</h4>
+                      <ul class="tag-list">
+                        <li>Kotlin</li>
+                        <li>Reusable Media UI</li>
+                        <li>OAuth / OIDC</li>
+                        <li>Play Billing</li>
+                        <li>GitLab CI</li>
+                        <li>Jenkins</li>
+                        <li>JUnit / Mockito</li>
+                        <li>AI Dev Workflows</li>
+                      </ul>
+                    </div>
+                    <div class="facet-card">
+                      <h4>Verified Outcomes</h4>
+                      <p>
+                        <code>~2x</code> cold startup speedup (<code>~3.5s &rarr; ~1.8s</code>), app rating
+                        recovery from <code>~2.0</code> to <code>3.7</code>, and <code>+25%</code> engineering
+                        velocity via CI/CD + AI-assisted workflows.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </details>
+            </article>
+
+            <!-- MOD-05: Enterprise Mobility & Device Security Platform -->
+            <article
+              class="spec-sheet"
+              id="mod-enterprise-mdm"
+              data-module-id="enterprise-mdm"
+              data-category="security"
+              data-active="false"
+            >
+              <details class="spec-details" open>
+                <summary class="spec-summary-toggle">
+                  <span class="spec-id">MOD-05</span>
+                  <span class="spec-summary-title">Enterprise Mobility &amp; Device Security</span>
+                  <span class="badge badge-anon">Anonymized</span>
+                </summary>
+
+                <div class="spec-body">
+                  <header class="spec-header">
+                    <div>
+                      <div class="spec-meta-row">
+                        <span class="spec-code">MOD-05 // ENTERPRISE MDM &amp; OEM SECURITY</span>
+                        <span class="badge badge-anon">Anonymized Production</span>
+                      </div>
+                      <h3 class="spec-title">Enterprise Mobility &amp; Device Security Platform</h3>
+                      <p class="spec-subtitle">
+                        Strict OEM device policy enforcement, kiosk lockdown, encrypted Wi-Fi, and large-scale MVVM migration.
+                      </p>
+                    </div>
+                    <div class="spec-header-actions">
+                      <span class="headline-metric">OEM-Strict Kiosk &amp; DPM</span>
+                    </div>
+                  </header>
+
+                  <div class="pipeline-box" aria-label="Interactive pipeline topology for Enterprise Mobility Platform">
+                    <div class="pipeline-header">
+                      <span class="pipeline-label">PIPELINE TOPOLOGY (CLICK STAGE TO INSPECT)</span>
+                      <span class="pipeline-hint">4 ENFORCEMENT STAGES</span>
+                    </div>
+                    <div class="pipeline-track" role="group" aria-label="Enterprise MDM stages">
+                      <button
+                        type="button"
+                        class="stage-node"
+                        aria-pressed="true"
+                        data-stage-index="0"
+                        data-stage-detail="Android Device Policy Manager (DPM) Device Owner provisioning establishes root-of-trust enrollment, app allowlisting, and hardware restriction baselines."
+                      >
+                        <span class="stage-step">01</span>
+                        <span class="stage-name">Android DPM</span>
+                      </button>
+                      <span class="stage-wire" aria-hidden="true"></span>
+                      <button
+                        type="button"
+                        class="stage-node"
+                        aria-pressed="false"
+                        data-stage-index="1"
+                        data-stage-detail="OEM Policy Adapters translate unified fleet rules into vendor-specific extensions for Samsung, Zebra, and Kyocera enterprise/rugged devices."
+                      >
+                        <span class="stage-step">02</span>
+                        <span class="stage-name">OEM Adapters</span>
+                      </button>
+                      <span class="stage-wire" aria-hidden="true"></span>
+                      <button
+                        type="button"
+                        class="stage-node"
+                        aria-pressed="false"
+                        data-stage-index="2"
+                        data-stage-detail="Enforces lock-task Kiosk mode and provisions encrypted enterprise Wi-Fi profiles while sanitizing sensitive device/user telemetry."
+                      >
+                        <span class="stage-step">03</span>
+                        <span class="stage-name">Kiosk &amp; Wi-Fi</span>
+                      </button>
+                      <span class="stage-wire" aria-hidden="true"></span>
+                      <button
+                        type="button"
+                        class="stage-node"
+                        aria-pressed="false"
+                        data-stage-index="3"
+                        data-stage-detail="Executed a large-scale MVVM migration decoupling legacy policy UI from business logic, enabling deterministic unit testing and privacy-first data boundaries."
+                      >
+                        <span class="stage-step">04</span>
+                        <span class="stage-name">MVVM Core</span>
+                      </button>
+                    </div>
+                    <div class="stage-readout" data-stage-readout aria-live="polite">
+                      <span class="readout-prefix">STAGE 01 NOTE:</span>
+                      <span class="readout-text">Android Device Policy Manager (DPM) Device Owner provisioning establishes root-of-trust enrollment, app allowlisting, and hardware restriction baselines.</span>
+                    </div>
+                  </div>
+
+                  <div class="facets-grid">
+                    <div class="facet-card">
+                      <h4>Architecture &amp; Pipeline</h4>
+                      <p>
+                        Layered policy engine pairing AOSP <code>Android Device Policy Manager</code> APIs with
+                        OEM extension drivers (<code>Samsung</code>, <code>Zebra</code>, <code>Kyocera</code>)
+                        under a clean <code>MVVM</code> presentation and domain architecture.
+                      </p>
+                    </div>
+                    <div class="facet-card">
+                      <h4>Bottlenecks Solved</h4>
+                      <p>
+                        Eliminated OEM policy drift across rugged hardware fleets, hardened kiosk exit/escape
+                        vectors, secured encrypted Wi-Fi credential handling, and decoupled monolithic legacy
+                        screens via incremental <code>MVVM</code> migration.
+                      </p>
+                    </div>
+                    <div class="facet-card">
+                      <h4>Stack &amp; APIs</h4>
+                      <ul class="tag-list">
+                        <li>Android DPM</li>
+                        <li>Kiosk Mode</li>
+                        <li>Encrypted Wi-Fi</li>
+                        <li>Samsung OEM</li>
+                        <li>Zebra OEM</li>
+                        <li>Kyocera OEM</li>
+                        <li>MVVM Migration</li>
+                        <li>Privacy-First Data</li>
+                      </ul>
+                    </div>
+                    <div class="facet-card">
+                      <h4>Verified Outcomes</h4>
+                      <p>
+                        Zero-compromise kiosk &amp; encrypted network compliance across multi-vendor enterprise
+                        fleets, strict sensitive-data isolation, and significantly cleaner <code>MVVM</code>
+                        maintainability.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </details>
+            </article>
+
+            <!-- MOD-06: Multi-Module Role-Based Parental & Device Control -->
+            <article
+              class="spec-sheet"
+              id="mod-parental-ctrl"
+              data-module-id="parental-ctrl"
+              data-category="security"
+              data-active="false"
+            >
+              <details class="spec-details" open>
+                <summary class="spec-summary-toggle">
+                  <span class="spec-id">MOD-06</span>
+                  <span class="spec-summary-title">Role-Based Parental &amp; Device Control</span>
+                  <span class="badge badge-anon">Anonymized</span>
+                </summary>
+
+                <div class="spec-body">
+                  <header class="spec-header">
+                    <div>
+                      <div class="spec-meta-row">
+                        <span class="spec-code">MOD-06 // MULTI-MODULE SECURITY ARCHITECTURE</span>
+                        <span class="badge badge-anon">Anonymized Production</span>
+                      </div>
+                      <h3 class="spec-title">Multi-Module Role-Based Parental &amp; Device Control Architecture</h3>
+                      <p class="spec-subtitle">
+                        Dual Parent &amp; Child applications powered by a shared Kotlin core for auth, networking, data, and security.
+                      </p>
+                    </div>
+                    <div class="spec-header-actions">
+                      <span class="headline-metric">Shared Core Multi-Module</span>
+                    </div>
+                  </header>
+
+                  <div class="pipeline-box" aria-label="Interactive pipeline topology for Parental Control Architecture">
+                    <div class="pipeline-header">
+                      <span class="pipeline-label">PIPELINE TOPOLOGY (CLICK STAGE TO INSPECT)</span>
+                      <span class="pipeline-hint">4 MODULE LAYERS</span>
+                    </div>
+                    <div class="pipeline-track" role="group" aria-label="Parental control architecture stages">
+                      <button
+                        type="button"
+                        class="stage-node"
+                        aria-pressed="true"
+                        data-stage-index="0"
+                        data-stage-detail="Shared :core Kotlin module centralizes tokenized auth, certificate/API networking, encrypted local data layer, and security primitives."
+                      >
+                        <span class="stage-step">01</span>
+                        <span class="stage-name">:core Kotlin</span>
+                      </button>
+                      <span class="stage-wire" aria-hidden="true"></span>
+                      <button
+                        type="button"
+                        class="stage-node"
+                        aria-pressed="false"
+                        data-stage-index="1"
+                        data-stage-detail=":app-parent consumes :core to author device schedules, content rules, and real-time family policy updates."
+                      >
+                        <span class="stage-step">02</span>
+                        <span class="stage-name">Parent App</span>
+                      </button>
+                      <span class="stage-wire" aria-hidden="true"></span>
+                      <button
+                        type="button"
+                        class="stage-node"
+                        aria-pressed="false"
+                        data-stage-index="2"
+                        data-stage-detail=":app-child consumes :core with role-restricted scopes to enforce local device controls, app limits, and tamper-resistant policy sync."
+                      >
+                        <span class="stage-step">03</span>
+                        <span class="stage-name">Child App</span>
+                      </button>
+                      <span class="stage-wire" aria-hidden="true"></span>
+                      <button
+                        type="button"
+                        class="stage-node"
+                        aria-pressed="false"
+                        data-stage-index="3"
+                        data-stage-detail="Strict module visibility and role-scoped DI bindings prevent child builds from accessing parent-privileged APIs or policy mutation paths."
+                      >
+                        <span class="stage-step">04</span>
+                        <span class="stage-name">Role Guard</span>
+                      </button>
+                    </div>
+                    <div class="stage-readout" data-stage-readout aria-live="polite">
+                      <span class="readout-prefix">STAGE 01 NOTE:</span>
+                      <span class="readout-text">Shared :core Kotlin module centralizes tokenized auth, certificate/API networking, encrypted local data layer, and security primitives.</span>
+                    </div>
+                  </div>
+
+                  <div class="facets-grid">
+                    <div class="facet-card">
+                      <h4>Architecture &amp; Pipeline</h4>
+                      <p>
+                        Multi-module Kotlin workspace separating <code>:app-parent</code> and
+                        <code>:app-child</code> UI/enforcement surfaces over a unified <code>:core</code> module
+                        (authentication, networking, data persistence, and security).
+                      </p>
+                    </div>
+                    <div class="facet-card">
+                      <h4>Bottlenecks Solved</h4>
+                      <p>
+                        Eliminated duplicated auth/network/storage logic across two apps while enforcing strict
+                        compile-time and runtime role isolation so child clients cannot escalate privileges.
+                      </p>
+                    </div>
+                    <div class="facet-card">
+                      <h4>Stack &amp; APIs</h4>
+                      <ul class="tag-list">
+                        <li>Kotlin Multi-Module</li>
+                        <li>Shared :core</li>
+                        <li>Role-Based Auth</li>
+                        <li>Networking Layer</li>
+                        <li>Encrypted Data Layer</li>
+                        <li>Device Control APIs</li>
+                      </ul>
+                    </div>
+                    <div class="facet-card">
+                      <h4>Verified Outcomes</h4>
+                      <p>
+                        Single-source-of-truth security and networking contracts across both applications, faster
+                        cross-app feature delivery, and clean separation of Parent vs. Child responsibilities.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </details>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 02: CAPABILITIES PINOUT MATRIX -->
+    <section id="capabilities" class="pinout-section" aria-labelledby="capabilities-heading">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <p class="section-kicker">02 // TECHNICAL CAPABILITIES PINOUT</p>
+            <h2 id="capabilities-heading" class="section-title">Systems &amp; Stack Matrix</h2>
+          </div>
+          <p class="section-desc">
+            Core engineering layers spanning autonomous AI orchestration, native media pipelines,
+            enterprise device security, and automated quality engineering.
+          </p>
+        </div>
+
+        <div class="pinout-grid">
+          <article class="pinout-card">
+            <div class="pinout-head">
+              <span class="pin-code">PIN-A</span>
+              <h3>Agentic AI &amp; Orchestration</h3>
+            </div>
+            <ul class="pinout-list">
+              <li>6-Tier Deterministic Multi-Agent Pipelines</li>
+              <li>Air-Gapped ASR (<code>faster-whisper</code>) &amp; Scene Indexing</li>
+              <li>S/M/L Token-Efficient SDLC &amp; <code>MAS Lite</code></li>
+              <li>Structured Markdown Handoffs &amp; Verification Hooks</li>
+              <li>AI-Assisted Dev Workflows (+25% Velocity)</li>
+            </ul>
+          </article>
+
+          <article class="pinout-card">
+            <div class="pinout-head">
+              <span class="pin-code">PIN-B</span>
+              <h3>Media &amp; Graphics Pipelines</h3>
+            </div>
+            <ul class="pinout-list">
+              <li><code>MediaCodec</code>, <code>MediaExtractor</code> &amp; <code>MediaMuxer</code></li>
+              <li><code>OpenGL ES / GLSL</code> 3D LUT Real-Time Shaders</li>
+              <li><code>FFmpeg</code> Out-of-Core Filtergraphs &amp; Style Transfer</li>
+              <li>FFT Audio Sync &amp; <code>EBU R128</code> Loudness Mastering</li>
+              <li>Multi-Lens Capture &amp; Reusable Player Surfaces</li>
+            </ul>
+          </article>
+
+          <article class="pinout-card">
+            <div class="pinout-head">
+              <span class="pin-code">PIN-C</span>
+              <h3>Mobile Platform &amp; Security</h3>
+            </div>
+            <ul class="pinout-list">
+              <li><code>Android DevicePolicyManager (DPM)</code> &amp; Kiosk Mode</li>
+              <li>OEM Policy Extensions (Samsung, Zebra, Kyocera)</li>
+              <li>Encrypted Wi-Fi &amp; Privacy-First Data Isolation</li>
+              <li><code>OAuth / OIDC</code> &amp; Google Play Billing</li>
+              <li>Multi-Module Kotlin &amp; Large-Scale <code>MVVM</code></li>
+            </ul>
+          </article>
+
+          <article class="pinout-card">
+            <div class="pinout-head">
+              <span class="pin-code">PIN-D</span>
+              <h3>CI/CD &amp; Quality Engineering</h3>
+            </div>
+            <ul class="pinout-list">
+              <li>Cold-Start &amp; Memory Profiling (<code>3.5s &rarr; 1.8s</code>)</li>
+              <li><code>GitLab CI</code> &amp; <code>Jenkins</code> Automated Pipelines</li>
+              <li><code>JUnit</code>, <code>Mockito</code> &amp; Deterministic QC Gates</li>
+              <li>WCAG 2.2 AA &amp; Zero-Dependency Web Engineering</li>
+              <li>Strict Confidentiality &amp; Boundary Hygiene</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 03: CONTACT & TELEMETRY I/O -->
+    <section id="contact" class="contact-section" aria-labelledby="contact-heading">
+      <div class="container contact-panel">
+        <div class="contact-copy">
+          <p class="section-kicker">03 // DIRECT I/O &amp; CHANNELS</p>
+          <h2 id="contact-heading" class="section-title">Open a Direct Channel</h2>
+          <p class="section-desc">
+            Available for Staff/Senior Mobile Platform, Native Security, Media SDK, and Agentic AI engineering roles or technical collaborations.
+          </p>
+        </div>
+
+        <div class="contact-actions">
+          <div class="email-terminal">
+            <span class="terminal-label">DIRECT EMAIL</span>
+            <code class="terminal-value">arunkrishnan453@gmail.com</code>
+          </div>
+
+          <div class="contact-btn-row">
+            <button
+              type="button"
+              class="btn btn-primary copy-email-btn"
+              data-copy-email="arunkrishnan453@gmail.com"
+            >
+              <span class="copy-label">Copy Email</span>
+            </button>
+            <a class="btn btn-secondary" href="mailto:arunkrishnan453@gmail.com">
+              <span>Open Mail Client</span>
+            </a>
+            <a
+              class="btn btn-ghost"
+              href="https://github.com/h4xi0n"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="GitHub profile (opens in new tab)"
+            >
+              <span>github.com/h4xi0n</span>
+            </a>
+            <a
+              class="btn btn-ghost"
+              href="https://linkedin.com/in/arunkrishnan453/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="LinkedIn profile (opens in new tab)"
+            >
+              <span>LinkedIn</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-meta">
+        <span>SYNTH-LAB // Arun Krishnan</span>
+        <span aria-hidden="true">&bull;</span>
+        <span>Pure Static HTML/CSS/JS</span>
+        <span aria-hidden="true">&bull;</span>
+        <span>Zero Tracking</span>
+      </p>
+      <a class="back-to-top" href="#about">Back to Top &uarr;</a>
+    </div>
+  </footer>
+
+  <!-- QUICK JUMP COMMAND PALETTE (Ctrl+K or /) -->
+  <dialog
+    class="quick-jump-dialog"
+    id="quick-jump-dialog"
+    aria-labelledby="quick-jump-title"
+  >
+    <div class="qj-shell">
+      <div class="qj-header">
+        <label for="quick-jump-input" id="quick-jump-title" class="sr-only">Quick jump to systems, sections, or actions</label>
+        <svg class="icon qj-search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input
+          type="search"
+          id="quick-jump-input"
+          class="qj-input"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded="false"
+          aria-controls="quick-jump-list"
+          placeholder="Jump to module (VEAS, MAS, SDK, MDM), section, or action..."
+          autocomplete="off"
+          spellcheck="false"
+        >
+        <button type="button" class="qj-close" id="quick-jump-close" aria-label="Close quick jump">
+          <kbd>Esc</kbd>
+        </button>
+      </div>
+      <ul class="qj-list" id="quick-jump-list" role="listbox" aria-label="Quick jump results"></ul>
+      <p class="qj-empty" id="quick-jump-empty" role="status" aria-live="polite" hidden>No matching modules or actions.</p>
+      <div class="qj-footer">
+        <span><kbd>&uarr;</kbd><kbd>&darr;</kbd> Navigate</span>
+        <span><kbd>Enter</kbd> Activate</span>
+        <span><kbd>Esc</kbd> Close</span>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>
