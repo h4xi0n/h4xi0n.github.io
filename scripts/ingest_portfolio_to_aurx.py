@@ -77,9 +77,10 @@ def build_public_payloads(
 
         payload: dict[str, Any] = {
             "title": doc.get("title") or doc_id,
+            "filename": f"{doc_id}.md",
             "content": combined_content,
             "visibility": "public",
-            "allowedRoles": ["public"],
+            "allowedRoles": ["patient"],
             "projectId": project_id,
             "sourceId": doc_id,
         }
@@ -251,9 +252,10 @@ def build_github_repo_payloads(
         payloads.append(
             {
                 "title": f"GitHub Repository: {full_name}",
+                "filename": f"github-repo-{name}.md",
                 "content": "\n\n".join(sections).strip(),
                 "visibility": "public",
-                "allowedRoles": ["public"],
+                "allowedRoles": ["patient"],
                 "projectId": project_id,
                 "sourceId": f"github-repo-{name}",
                 "externalPath": html_url,
