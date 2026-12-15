@@ -14,11 +14,12 @@ import argparse
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_KB_PATH = REPO_ROOT / "aurx-kb.json"
@@ -27,6 +28,12 @@ DEFAULT_PROJECT_ID = "arun-portfolio"
 DEFAULT_ROUTE = "/documents"
 DEFAULT_GITHUB_USER = "h4xi0n"
 DEFAULT_MAX_README_CHARS = 12000
+DEFAULT_POST_TIMEOUT_SECONDS = 60
+DEFAULT_POST_MAX_RETRIES = 3
+DEFAULT_POST_BACKOFF_SECONDS = 1.0
+RETRYABLE_HTTP_STATUS_CODES = frozenset({429, 500, 502, 503, 504})
+FALLBACK_MAX_CONTENT_CHARS = 4000
+TRUNCATED_INGEST_SUFFIX = "... [truncated for ingest]"
 GITHUB_API_BASE = "https://api.github.com"
 USER_AGENT = "arun-portfolio-aurx-ingest/1.0"
 
@@ -265,13 +272,12 @@ def build_github_repo_payloads(
     return payloads
 
 
-def post_document(
+def _send_post_request(
     url: str,
     token: str,
     payload: dict[str, Any],
-    timeout_seconds: int = 30,
+    timeout_seconds: int,
 ) -> dict[str, Any]:
-    """POST a single document payload to @aurx/server and return parsed JSON."""
     body = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(
         url,
@@ -286,6 +292,65 @@ def post_document(
     with urllib.request.urlopen(req, timeout=timeout_seconds) as resp:
         raw = resp.read().decode("utf-8")
         return json.loads(raw) if raw else {}
+
+
+def _truncate_content_for_ingest(content: str, max_chars: int = FALLBACK_MAX_CONTENT_CHARS) -> str:
+    if len(content) <= max_chars:
+        return content
+    keep_len = max(0, max_chars - len(TRUNCATED_INGEST_SUFFIX))
+    return content[:keep_len].rstrip() + TRUNCATED_INGEST_SUFFIX
+
+
+def post_document(
+    url: str,
+    token: str,
+    payload: dict[str, Any],
+    timeout_seconds: int = DEFAULT_POST_TIMEOUT_SECONDS,
+    max_retries: int = DEFAULT_POST_MAX_RETRIES,
+    backoff_seconds: float = DEFAULT_POST_BACKOFF_SECONDS,
+    sleep_fn: Callable[[float], None] = time.sleep,
+) -> dict[str, Any]:
+    """POST a single document payload to @aurx/server with retry and 500 fallback."""
+    attempts = max(1, max_retries)
+    last_http_exc: urllib.error.HTTPError | None = None
+    last_url_exc: urllib.error.URLError | None = None
+
+    for attempt in range(attempts):
+        try:
+            return _send_post_request(url, token, payload, timeout_seconds)
+        except urllib.error.HTTPError as exc:
+            last_http_exc = exc
+            if exc.code not in RETRYABLE_HTTP_STATUS_CODES:
+                raise
+            if attempt >= attempts - 1:
+                break
+        except urllib.error.URLError as exc:
+            last_url_exc = exc
+            if attempt >= attempts - 1:
+                raise
+
+        delay = backoff_seconds * (2 ** attempt)
+        if delay > 0:
+            sleep_fn(delay)
+
+    if last_http_exc is not None:
+        source_id = str(payload.get("sourceId") or "")
+        content = payload.get("content")
+        if (
+            last_http_exc.code == 500
+            and source_id.startswith("github-repo-")
+            and isinstance(content, str)
+            and len(content) > FALLBACK_MAX_CONTENT_CHARS
+        ):
+            truncated_payload = {
+                **payload,
+                "content": _truncate_content_for_ingest(content),
+            }
+            return _send_post_request(url, token, truncated_payload, timeout_seconds)
+        raise last_http_exc
+
+    assert last_url_exc is not None  # pragma: no cover
+    raise last_url_exc
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:

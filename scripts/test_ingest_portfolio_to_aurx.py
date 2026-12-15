@@ -3,9 +3,12 @@
 
 from __future__ import annotations
 
+import io
 import json
 import sys
 import unittest
+import urllib.error
+from email.message import Message
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -179,6 +182,157 @@ class TestBuildGithubRepoPayloads(unittest.TestCase):
         self.assertEqual(payload["projectId"], "arun-portfolio")
         self.assertEqual(payload["externalPath"], "https://github.com/h4xi0n/aurx-demo")
         self.assertIn("Sample README", payload["content"])
+
+
+class TestPostDocument(unittest.TestCase):
+    def _mock_response(self, body: dict) -> MagicMock:
+        resp = MagicMock()
+        resp.read.return_value = json.dumps(body).encode("utf-8")
+        resp.__enter__.return_value = resp
+        resp.__exit__.return_value = False
+        return resp
+
+    def _http_error(self, code: int, body: str = '{"code":"INTERNAL_ERROR"}') -> urllib.error.HTTPError:
+        return urllib.error.HTTPError(
+            url="https://example.test/api/v1/documents",
+            code=code,
+            msg="Error",
+            hdrs=Message(),
+            fp=io.BytesIO(body.encode("utf-8")),
+        )
+
+    def test_retries_transient_http_500_then_succeeds(self) -> None:
+        calls: list[tuple[int, int]] = []
+        sleeps: list[float] = []
+
+        def fake_urlopen(req, timeout=0):
+            calls.append((len(req.data), timeout))
+            if len(calls) < 3:
+                raise self._http_error(500)
+            return self._mock_response({"document": {"chunkCount": 4}})
+
+        payload = {
+            "sourceId": "github-repo-demo",
+            "content": "short content",
+        }
+        with patch.object(ingest.urllib.request, "urlopen", side_effect=fake_urlopen):
+            res = ingest.post_document(
+                "https://example.test/api/v1/documents",
+                "tok",
+                payload,
+                sleep_fn=sleeps.append,
+            )
+
+        self.assertEqual(res, {"document": {"chunkCount": 4}})
+        self.assertEqual(len(calls), 3)
+        self.assertTrue(all(timeout == 60 for _, timeout in calls))
+        self.assertEqual(sleeps, [1.0, 2.0])
+
+    def test_persistent_http_500_on_large_github_repo_retries_with_truncated_content(
+        self,
+    ) -> None:
+        sent_payloads: list[dict] = []
+        sleeps: list[float] = []
+
+        def fake_urlopen(req, timeout=0):  # noqa: ARG001
+            sent_payloads.append(json.loads(req.data.decode("utf-8")))
+            if len(sent_payloads) <= 3:
+                raise self._http_error(500)
+            return self._mock_response({"document": {"chunkCount": 2}})
+
+        original_content = "A" * 9000
+        payload = {
+            "sourceId": "github-repo-video-editor-agent-system",
+            "content": original_content,
+        }
+        with patch.object(ingest.urllib.request, "urlopen", side_effect=fake_urlopen):
+            res = ingest.post_document(
+                "https://example.test/api/v1/documents",
+                "tok",
+                payload,
+                sleep_fn=sleeps.append,
+            )
+
+        self.assertEqual(res, {"document": {"chunkCount": 2}})
+        self.assertEqual(len(sent_payloads), 4)
+        self.assertEqual(sleeps, [1.0, 2.0])
+        fallback_content = sent_payloads[3]["content"]
+        self.assertLessEqual(len(fallback_content), 4000)
+        self.assertTrue(fallback_content.endswith("... [truncated for ingest]"))
+        self.assertEqual(payload["content"], original_content)
+
+    def test_persistent_http_500_on_non_github_payload_raises_without_truncation(
+        self,
+    ) -> None:
+        attempts = 0
+        sleeps: list[float] = []
+
+        def fake_urlopen(req, timeout=0):  # noqa: ARG001
+            nonlocal attempts
+            attempts += 1
+            raise self._http_error(500)
+
+        payload = {
+            "sourceId": "bio-overview",
+            "content": "B" * 9000,
+        }
+        with patch.object(ingest.urllib.request, "urlopen", side_effect=fake_urlopen):
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                ingest.post_document(
+                    "https://example.test/api/v1/documents",
+                    "tok",
+                    payload,
+                    sleep_fn=sleeps.append,
+                )
+
+        self.assertEqual(ctx.exception.code, 500)
+        self.assertEqual(attempts, 3)
+        self.assertEqual(sleeps, [1.0, 2.0])
+
+    def test_non_retryable_http_400_raises_immediately(self) -> None:
+        attempts = 0
+        sleeps: list[float] = []
+
+        def fake_urlopen(req, timeout=0):  # noqa: ARG001
+            nonlocal attempts
+            attempts += 1
+            raise self._http_error(400, '{"code":"BAD_REQUEST"}')
+
+        with patch.object(ingest.urllib.request, "urlopen", side_effect=fake_urlopen):
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                ingest.post_document(
+                    "https://example.test/api/v1/documents",
+                    "tok",
+                    {"sourceId": "github-repo-demo", "content": "x"},
+                    sleep_fn=sleeps.append,
+                )
+
+        self.assertEqual(ctx.exception.code, 400)
+        self.assertEqual(attempts, 1)
+        self.assertEqual(sleeps, [])
+
+    def test_retries_url_error_then_succeeds(self) -> None:
+        attempts = 0
+        sleeps: list[float] = []
+
+        def fake_urlopen(req, timeout=0):  # noqa: ARG001
+            nonlocal attempts
+            attempts += 1
+            if attempts == 1:
+                raise urllib.error.URLError("timed out")
+            return self._mock_response({"document": {"chunkCount": 1}})
+
+        with patch.object(ingest.urllib.request, "urlopen", side_effect=fake_urlopen):
+            res = ingest.post_document(
+                "https://example.test/api/v1/documents",
+                "tok",
+                {"sourceId": "bio-overview", "content": "hello"},
+                sleep_fn=sleeps.append,
+            )
+
+        self.assertEqual(res, {"document": {"chunkCount": 1}})
+        self.assertEqual(attempts, 2)
+        self.assertEqual(sleeps, [1.0])
 
 
 if __name__ == "__main__":
