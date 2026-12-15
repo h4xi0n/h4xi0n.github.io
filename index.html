@@ -126,7 +126,7 @@
 
           <div class="hero-actions" role="group" aria-label="Primary actions and profile links">
             <a class="btn btn-primary" href="#systems">
-              <span>Inspect 06 Systems</span>
+              <span>Inspect 07 Systems</span>
               <svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M5 12h14M13 5l7 7-7 7"></path>
               </svg>
@@ -184,7 +184,7 @@
             </div>
             <div class="plate-cell">
               <dt>SHIPPED MODULES</dt>
-              <dd>06 Flagship</dd>
+              <dd>07 Flagship</dd>
             </div>
             <div class="plate-cell">
               <dt>LEADERSHIP</dt>
@@ -225,7 +225,7 @@
         <div class="section-header">
           <div>
             <p class="section-kicker">01 // FLAGSHIP SYSTEMS WORKBENCH</p>
-            <h2 id="systems-heading" class="section-title">Shipped Engineering Modules</h2>
+            <h2 id="systems-heading" class="section-title">Engineering Systems &amp; Active Builds</h2>
           </div>
           <p class="section-desc">
             Select any module in the rail to inspect its pipeline topology, bottlenecks solved,
@@ -236,11 +236,11 @@
         <div class="filter-bar" role="group" aria-label="Filter systems by engineering domain">
           <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">
             <span>All</span>
-            <span class="filter-count" data-count-for="all">6</span>
+            <span class="filter-count" data-count-for="all">7</span>
           </button>
           <button type="button" class="filter-btn" data-filter="ai" aria-pressed="false">
             <span>Agentic AI &amp; Tooling</span>
-            <span class="filter-count" data-count-for="ai">2</span>
+            <span class="filter-count" data-count-for="ai">3</span>
           </button>
           <button type="button" class="filter-btn" data-filter="media" aria-pressed="false">
             <span>Media &amp; Graphics</span>
@@ -362,9 +362,28 @@
               <span class="rail-title">Role-Based Parental &amp; Device Control</span>
               <span class="rail-metric">Shared Core Multi-Module</span>
             </button>
+
+            <button
+              type="button"
+              class="rail-item"
+              role="tab"
+              id="tab-aurx"
+              aria-selected="false"
+              aria-controls="mod-aurx"
+              data-module-target="aurx"
+              data-category="ai"
+              data-domain="agentic"
+            >
+              <span class="rail-top">
+                <span class="rail-code">MOD-07</span>
+                <span class="badge badge-oss">GitHub OSS</span>
+              </span>
+              <span class="rail-title">AURX.AI — Grounded Engineering Intelligence</span>
+              <span class="rail-metric">Hybrid RAG &amp; Embed SDK</span>
+            </button>
           </div>
 
-          <!-- SPEC INSPECTOR STAGE (All 6 modules present in DOM for no-JS & progressive enhancement) -->
+          <!-- SPEC INSPECTOR STAGE (All 7 modules present in DOM for no-JS & progressive enhancement) -->
           <div class="spec-stage" id="spec-inspector-stage">
             <!-- MOD-01: VEAS -->
             <article
@@ -1167,6 +1186,147 @@
                         Single-source-of-truth security and <code>REST API</code> contracts across both
                         applications, faster cross-app feature delivery, and clean separation of Parent vs.
                         Child responsibilities.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </details>
+            </article>
+
+            <!-- MOD-07: AURX.AI — Grounded Engineering Intelligence & Embeddable RAG -->
+            <article
+              class="spec-sheet"
+              id="mod-aurx"
+              data-module-id="aurx"
+              data-category="ai"
+              data-domain="agentic"
+              data-active="false"
+            >
+              <details class="spec-details" open>
+                <summary class="spec-summary-toggle">
+                  <span class="spec-id">MOD-07</span>
+                  <span class="spec-summary-title">AURX.AI — Grounded Engineering Intelligence &amp; Embeddable RAG</span>
+                  <span class="badge badge-oss">GitHub OSS</span>
+                </summary>
+
+                <div class="spec-body">
+                  <header class="spec-header">
+                    <div>
+                      <div class="spec-meta-row">
+                        <span class="spec-code">MOD-07 // GROUNDED RAG &amp; EMBEDDABLE AI</span>
+                        <span class="badge badge-oss">GitHub OSS</span>
+                      </div>
+                      <h3 class="spec-title">AURX.AI — Grounded Engineering Intelligence &amp; Embeddable RAG</h3>
+                      <p class="spec-subtitle">
+                        Epistemic, citation-grounded RAG platform and embeddable Web Component SDK created by Arun Krishnan (h4xi0n) — powering this portfolio assistant.
+                      </p>
+                    </div>
+                    <div class="spec-header-actions">
+                      <span class="headline-metric">Hybrid Cosine + BM25 + RRF</span>
+                      <a
+                        class="btn btn-secondary btn-sm"
+                        href="https://github.com/h4xi0n/aurx.ai"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <span>View Repository on GitHub</span>
+                        <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M7 17 17 7M7 7h10v10"></path>
+                        </svg>
+                      </a>
+                    </div>
+                  </header>
+
+                  <div class="pipeline-box" aria-label="Interactive pipeline topology for AURX.AI">
+                    <div class="pipeline-header">
+                      <span class="pipeline-label">PIPELINE TOPOLOGY (CLICK STAGE TO INSPECT)</span>
+                      <span class="pipeline-hint">4 GROUNDED RAG STAGES</span>
+                    </div>
+                    <div class="pipeline-track" role="group" aria-label="AURX.AI pipeline stages">
+                      <button
+                        type="button"
+                        class="stage-node"
+                        aria-pressed="true"
+                        data-stage-index="0"
+                        data-stage-detail="@aurx/core and @aurx/server ingest documents into SQLite-backed chunks with RBAC visibility, allowedRoles ACLs, and L2-normalized vector embeddings."
+                      >
+                        <span class="stage-step">01</span>
+                        <span class="stage-name">Ingest &amp; RBAC</span>
+                      </button>
+                      <span class="stage-wire" aria-hidden="true"></span>
+                      <button
+                        type="button"
+                        class="stage-node"
+                        aria-pressed="false"
+                        data-stage-index="1"
+                        data-stage-detail="Hybrid retrieval fuses dense cosine similarity, BM25 lexical scoring, and identifier matching via Reciprocal Rank Fusion (RRF, k=60) with a strict minScore gate."
+                      >
+                        <span class="stage-step">02</span>
+                        <span class="stage-name">Hybrid Retrieve</span>
+                      </button>
+                      <span class="stage-wire" aria-hidden="true"></span>
+                      <button
+                        type="button"
+                        class="stage-node"
+                        aria-pressed="false"
+                        data-stage-index="2"
+                        data-stage-detail="@aurx/server (Hono) streams citation-grounded SSE answers via NVIDIA NIM and cloud LLM providers, returning verifiable [1]..[k] source citations."
+                      >
+                        <span class="stage-step">03</span>
+                        <span class="stage-name">NIM Synthesis</span>
+                      </button>
+                      <span class="stage-wire" aria-hidden="true"></span>
+                      <button
+                        type="button"
+                        class="stage-node"
+                        aria-pressed="false"
+                        data-stage-index="3"
+                        data-stage-detail="@aurx/embed mounts an isolated &lt;aurx-chat&gt; Shadow DOM Web Component with Daylight/Darkroom theme sync, SSE streaming, and static KB fallback."
+                      >
+                        <span class="stage-step">04</span>
+                        <span class="stage-name">&lt;aurx-chat&gt;</span>
+                      </button>
+                    </div>
+                    <div class="stage-readout" data-stage-readout aria-live="polite">
+                      <span class="readout-prefix">STAGE 01 NOTE:</span>
+                      <span class="readout-text">@aurx/core and @aurx/server ingest documents into SQLite-backed chunks with RBAC visibility, allowedRoles ACLs, and L2-normalized vector embeddings.</span>
+                    </div>
+                  </div>
+
+                  <div class="facets-grid">
+                    <div class="facet-card">
+                      <h4>Architecture &amp; Packages</h4>
+                      <p>
+                        Modular monorepo spanning <code>@aurx/core</code> (epistemic RAG contracts, hybrid RRF
+                        scoring, citation gate), <code>@aurx/embed</code> (<code>&lt;aurx-chat&gt;</code>
+                        Shadow DOM Web Component), and <code>@aurx/server</code> (Hono API + SQLite).
+                      </p>
+                    </div>
+                    <div class="facet-card">
+                      <h4>Bottlenecks Solved</h4>
+                      <p>
+                        Eliminated ungrounded LLM hallucinations and CSS host collisions using hybrid
+                        <code>cosine + BM25 + RRF</code> retrieval, strict <code>minScore</code> abstention,
+                        RBAC chunk filtering, and isolated Shadow DOM embedding.
+                      </p>
+                    </div>
+                    <div class="facet-card">
+                      <h4>Stack &amp; APIs</h4>
+                      <ul class="tag-list">
+                        <li>@aurx/core</li>
+                        <li>@aurx/embed</li>
+                        <li>&lt;aurx-chat&gt; Shadow DOM</li>
+                        <li>@aurx/server (Hono)</li>
+                        <li>NVIDIA NIM</li>
+                        <li>SQLite Cosine+BM25+RRF</li>
+                      </ul>
+                    </div>
+                    <div class="facet-card">
+                      <h4>Creator &amp; Deployment</h4>
+                      <p>
+                        Created by <strong>Arun Krishnan</strong> (<code>h4xi0n</code>). Deployed live with
+                        <code>NVIDIA NIM</code> inference and an automatic client-side
+                        <code>StaticAurxClient</code> fallback for zero-downtime GitHub Pages hosting.
                       </p>
                     </div>
                   </div>
