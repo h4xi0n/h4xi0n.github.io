@@ -7,7 +7,7 @@ Static, zero-backend, zero-dependency developer portfolio designed as an **Engin
 - `00.Spec` (`#about`) — Masthead, **UNIT // AK-08** Instrument Spec Plate metrics, and primary navigation.
 - `01.Systems` (`#systems`) — Interactive Workbench for 7 engineering systems & active builds (`MOD-01` Video Editor Agent System / VEAS, `MOD-02` MAS Cursor Framework, `MOD-03` Modular Mobile Video Editor SDK, `MOD-04` High-Scale Consumer Video & Streaming Platform Revamp, `MOD-05` Enterprise Mobility & Device Security Platform, `MOD-06` Multi-Module Role-Based Parental & Device Control Architecture, `MOD-07` AURX.AI — Grounded Engineering Intelligence & Embeddable RAG) with domain filtering, module rail selection, and interactive pipeline-stage topology inspection.
 - `02.Timeline` (`#experience`) — Anonymized Service Log (`LOG-01`–`LOG-03`), engineering leadership, and academic credential (BCA – MG University, Kerala).
-- `03.Pinout` (`#capabilities`) — 6-category Systems & Stack Matrix (Core Engineering, AI Dev Tools, Languages & Frameworks, Architecture & Design, Testing & CI/CD, Security & Auth).
+- `03.Pinout` (`#capabilities`) — 9-category Systems & Stack Matrix (`PIN-01`–`PIN-09`: Core Engineering, Languages & Platforms, Android Development, AI & Agentic Engineering, AI & Backend Technologies, Architecture & Design, Video & Media Processing, Testing & DevOps, Security & Authentication) in a 3x3 desktop grid.
 - `04.I/O` (`#contact`) — Direct Contact channels (email, phone, GitHub, LinkedIn) with clipboard copy support.
 - **Navigation & No-JS Fallback** — `Ctrl+K` / `/` Quick-Jump palette and full No-JS `<details>` progressive enhancement across modules.
 
