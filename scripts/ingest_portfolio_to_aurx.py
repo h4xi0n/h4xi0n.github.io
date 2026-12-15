@@ -11,8 +11,10 @@ Requires AURX_STAFF_TOKEN (or AURX_INGEST_TOKEN) environment variable unless
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -33,6 +35,7 @@ DEFAULT_POST_MAX_RETRIES = 3
 DEFAULT_POST_BACKOFF_SECONDS = 1.0
 RETRYABLE_HTTP_STATUS_CODES = frozenset({429, 500, 502, 503, 504})
 FALLBACK_MAX_CONTENT_CHARS = 4000
+FALLBACK_MIN_CONTENT_CHARS = 1500
 TRUNCATED_INGEST_SUFFIX = "... [truncated for ingest]"
 GITHUB_API_BASE = "https://api.github.com"
 USER_AGENT = "arun-portfolio-aurx-ingest/1.0"
@@ -301,6 +304,67 @@ def _truncate_content_for_ingest(content: str, max_chars: int = FALLBACK_MAX_CON
     return content[:keep_len].rstrip() + TRUNCATED_INGEST_SUFFIX
 
 
+_UNICODE_REPLACEMENTS = str.maketrans(
+    {
+        "\u2013": "-",
+        "\u2014": "-",
+        "\u2022": "-",
+        "\u00b7": "-",
+        "\u2192": "->",
+        "\u2248": "~",
+        "\u2264": "<=",
+        "\u2265": ">=",
+        "\u00b1": "+/-",
+    }
+)
+
+
+def sanitize_content_for_ingest(content: str) -> str:
+    """Strip HTML, badges, LaTeX, control chars, and non-BMP chars for 500 fallback."""
+    text = content.replace("\r\n", "\n").replace("\r", "\n")
+    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", text)
+    text = "".join(ch for ch in text if ord(ch) <= 0xFFFF)
+    text = text.translate(_UNICODE_REPLACEMENTS)
+    text = re.sub(r"<!--.*?-->", " ", text, flags=re.DOTALL)
+    text = re.sub(r"\[!\[[^\]]*\]\([^)]*\)\]\([^)]*\)", "", text)
+    text = re.sub(r"!\[([^\]]*)\]\([^)]*\)", r"\1", text)
+    text = re.sub(r"<[^>]+>", " ", text)
+    text = html.unescape(text)
+    text = re.sub(r"\$\$(.*?)\$\$", r"\1", text, flags=re.DOTALL)
+    text = re.sub(r"\$([^$\n]+)\$", r"\1", text)
+    text = re.sub(r"\\text\{([^}]*)\}", r"\1", text)
+    for latex_cmd, repl in (
+        (r"\\Delta", "Delta"),
+        (r"\\approx", "~"),
+        (r"\\le", "<="),
+        (r"\\ge", ">="),
+        (r"\\pm", "+/-"),
+        (r"\\%", "%"),
+    ):
+        text = re.sub(latex_cmd, repl, text)
+    text = re.sub(r"\\([a-zA-Z]+)", r"\1", text)
+    lines = [re.sub(r"[ \t]{2,}", " ", line).rstrip() for line in text.splitlines()]
+    text = "\n".join(lines)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text.strip()
+
+
+def _extract_metadata_fallback(content: str) -> str:
+    """Return the clean repository metadata header when full README ingest fails."""
+    marker = "\n\nREADME\n"
+    if marker in content:
+        meta_only = content.split(marker, 1)[0].strip()
+        if meta_only:
+            return _truncate_content_for_ingest(
+                sanitize_content_for_ingest(meta_only),
+                FALLBACK_MIN_CONTENT_CHARS,
+            )
+    return _truncate_content_for_ingest(
+        sanitize_content_for_ingest(content),
+        FALLBACK_MIN_CONTENT_CHARS,
+    )
+
+
 def post_document(
     url: str,
     token: str,
@@ -340,13 +404,30 @@ def post_document(
             last_http_exc.code == 500
             and source_id.startswith("github-repo-")
             and isinstance(content, str)
-            and len(content) > FALLBACK_MAX_CONTENT_CHARS
         ):
-            truncated_payload = {
-                **payload,
-                "content": _truncate_content_for_ingest(content),
-            }
-            return _send_post_request(url, token, truncated_payload, timeout_seconds)
+            sanitized = sanitize_content_for_ingest(content)
+            truncated = _truncate_content_for_ingest(sanitized)
+            if truncated != content:
+                try:
+                    return _send_post_request(
+                        url,
+                        token,
+                        {**payload, "content": truncated},
+                        timeout_seconds,
+                    )
+                except urllib.error.HTTPError as fallback_exc:
+                    if fallback_exc.code != 500:
+                        raise
+                    last_http_exc = fallback_exc
+
+            metadata_only = _extract_metadata_fallback(content)
+            if metadata_only and metadata_only != truncated and metadata_only != content:
+                return _send_post_request(
+                    url,
+                    token,
+                    {**payload, "content": metadata_only},
+                    timeout_seconds,
+                )
         raise last_http_exc
 
     assert last_url_exc is not None  # pragma: no cover

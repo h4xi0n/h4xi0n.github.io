@@ -334,6 +334,96 @@ class TestPostDocument(unittest.TestCase):
         self.assertEqual(attempts, 2)
         self.assertEqual(sleeps, [1.0])
 
+    def test_persistent_http_500_sanitizes_html_latex_badges_and_control_chars(
+        self,
+    ) -> None:
+        sent_payloads: list[dict] = []
+        sleeps: list[float] = []
+
+        def fake_urlopen(req, timeout=0):  # noqa: ARG001
+            sent_payloads.append(json.loads(req.data.decode("utf-8")))
+            if len(sent_payloads) <= 3:
+                raise self._http_error(500)
+            return self._mock_response({"document": {"chunkCount": 3}})
+
+        veas_content = (
+            "Repository: h4xi0n/video-editor-agent-system\n"
+            "URL: https://github.com/h4xi0n/video-editor-agent-system\n\n"
+            "README\n"
+            '<div align="center">\n'
+            '<img src="docs/images/veas-hero.jpg" alt="VEAS" />\n'
+            "[![Python: 3.11+](https://img.shields.io/badge/Python-3.11-blue)](https://python.org)\n"
+            "• Audio PCM ($16\\text{ kHz}$ mono $\\approx 32\\text{ kB/s}$) "
+            "and AV sync ($|\\Delta t| \\le 20\\text{ ms}$)\x00\U0001f31f\n"
+            "</div>\n"
+            + ("Details " * 800)
+        )
+        payload = {
+            "sourceId": "github-repo-video-editor-agent-system",
+            "content": veas_content,
+        }
+        with patch.object(ingest.urllib.request, "urlopen", side_effect=fake_urlopen):
+            res = ingest.post_document(
+                "https://example.test/api/v1/documents",
+                "tok",
+                payload,
+                sleep_fn=sleeps.append,
+            )
+
+        self.assertEqual(res, {"document": {"chunkCount": 3}})
+        self.assertEqual(len(sent_payloads), 4)
+        fallback_content = sent_payloads[3]["content"]
+        self.assertLessEqual(len(fallback_content), 4000)
+        self.assertNotIn("<div", fallback_content)
+        self.assertNotIn("<img", fallback_content)
+        self.assertNotIn("img.shields.io", fallback_content)
+        self.assertNotIn("$", fallback_content)
+        self.assertNotIn("\\text", fallback_content)
+        self.assertNotIn("\x00", fallback_content)
+        self.assertNotIn("\U0001f31f", fallback_content)
+        self.assertIn("16 kHz mono ~ 32 kB/s", fallback_content)
+        self.assertIn("|Delta t| <= 20 ms", fallback_content)
+
+    def test_persistent_http_500_after_sanitized_fallback_uses_metadata_only(
+        self,
+    ) -> None:
+        sent_payloads: list[dict] = []
+        sleeps: list[float] = []
+
+        def fake_urlopen(req, timeout=0):  # noqa: ARG001
+            sent_payloads.append(json.loads(req.data.decode("utf-8")))
+            if len(sent_payloads) <= 4:
+                raise self._http_error(500)
+            return self._mock_response({"document": {"chunkCount": 1}})
+
+        veas_content = (
+            "Repository: h4xi0n/video-editor-agent-system\n"
+            "URL: https://github.com/h4xi0n/video-editor-agent-system\n"
+            "Primary Language: Python\n\n"
+            "README\n"
+            + ("| Col1 | Col2 |\n" * 400)
+        )
+        payload = {
+            "sourceId": "github-repo-video-editor-agent-system",
+            "content": veas_content,
+        }
+        with patch.object(ingest.urllib.request, "urlopen", side_effect=fake_urlopen):
+            res = ingest.post_document(
+                "https://example.test/api/v1/documents",
+                "tok",
+                payload,
+                sleep_fn=sleeps.append,
+            )
+
+        self.assertEqual(res, {"document": {"chunkCount": 1}})
+        self.assertEqual(len(sent_payloads), 5)
+        self.assertEqual(
+            sent_payloads[4]["content"],
+            "Repository: h4xi0n/video-editor-agent-system\n"
+            "URL: https://github.com/h4xi0n/video-editor-agent-system\n"
+            "Primary Language: Python",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
