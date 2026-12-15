@@ -18,6 +18,8 @@ Static, zero-backend, zero-dependency developer portfolio designed as an **Engin
 - `script.js` — Progressive enhancement for domain filtering, module rail selection, pipeline-stage inspection, `Ctrl+K` / `/` quick-jump palette, theme persistence + `<aurx-chat theme="...">` sync, clipboard copy with fallback, lazy-loader for `aurx-embed.iife.js`, and `StaticAurxClient` (`AurxApiClient` adapter with live `@aurx/server` + static fallback).
 - `aurx-embed.iife.js` — Compiled `@aurx/embed` (`<aurx-chat>` Shadow DOM Web Component & `AurxEmbed.Aurx.init()` runtime) built from `https://github.com/h4xi0n/aurx.ai`, lazy-loaded only on `#aurx-fab` click.
 - `aurx-kb.json` — Pre-vectorized public-only knowledge base (`version: 1`, `10` documents, `20` chunks, `256`-dim L2-normalized FNV-1a embeddings, `visibility: "public"`, `allowedRoles: ["public"]`) generated strictly from `index.html`.
+- `scripts/ingest_portfolio_to_aurx.py` — Zero-dependency Python 3 stdlib CLI that reads `aurx-kb.json`, groups public chunks per document, and `POST`s them to `https://15.135.216.71.sslip.io/api/v1/documents` under `projectId="arun-portfolio"` using `AURX_STAFF_TOKEN` (or `AURX_INGEST_TOKEN`).
+- `.github/workflows/ingest-aurx.yml` — Hardened GitHub Actions workflow (`contents: read`, SHA-pinned actions) that automatically runs `scripts/ingest_portfolio_to_aurx.py` on `push` to `main` (when `aurx-kb.json`, `scripts/ingest_portfolio_to_aurx.py`, or the workflow changes) or via `workflow_dispatch`.
 - `.nojekyll` — Empty marker file disabling Jekyll processing on GitHub Pages.
 
 ## Aurx.ai Embedded Portfolio Assistant (`@aurx/embed`)
@@ -27,12 +29,19 @@ The floating **Ask Aurx.ai** button (`#aurx-fab`) lazy-loads `aurx-embed.iife.js
 1. **Live `@aurx/server` (`nvidia-nim`) + Automatic Static Fallback** — Configured via `<meta name="aurx-endpoint" content="https://15.135.216.71.sslip.io/api/v1">` and `<meta name="aurx-project-id" content="arun-portfolio">` in `index.html` (or `data-endpoint` / `data-project-id` on `#aurx-widget`), passing `projectId: "arun-portfolio"` and `modelProvider: "nvidia-nim"` to `Aurx.init()` and `StaticAurxClient.streamLive()`. If the endpoint is empty, unreachable (network error), returns `429` / `5xx`, or returns `retrieval_empty` (e.g., before `arun-portfolio` is ingested on EC2), `StaticAurxClient` transparently falls back to client-side RAG over `aurx-kb.json`.
 2. **Lazy Vector KB Load** — Fetches `aurx-kb.json` on first fallback query/health check and builds an in-memory BM25 index over the public chunks.
 3. **Hybrid Retrieval & Zero-Hallucination Gate** — Combines `256`-dim FNV-1a cosine similarity, BM25 lexical scoring, and identifier matching via Reciprocal Rank Fusion (`RRF`, `k = 60`), enforcing `minScore = 0.25` and returning grounded `[1]..[k]` citations.
-4. **Rebuilding & Ingesting the KB** — Whenever `index.html` content changes, regenerate `aurx-kb.json` from the repository root, and optionally ingest the public documents into `@aurx/server` under `projectId="arun-portfolio"`:
+4. **Rebuilding & Ingesting the KB** — Whenever `index.html` content changes, regenerate `aurx-kb.json` from the parent workspace root, and ingest the public documents into `@aurx/server` under `projectId="arun-portfolio"`:
 
 ```bash
-python scripts/build_aurx_kb.py
-AURX_INGEST_TOKEN=... python scripts/ingest_portfolio_to_aurx.py
+# Validate payload locally without network calls (from github-page/)
+python scripts/ingest_portfolio_to_aurx.py --dry-run
+
+# Live ingest locally (supports AURX_STAFF_TOKEN or AURX_INGEST_TOKEN)
+AURX_STAFF_TOKEN=... python scripts/ingest_portfolio_to_aurx.py
 ```
+
+5. **GitHub Actions Auto-Ingest (`.github/workflows/ingest-aurx.yml`)** — Pushing updates to `aurx-kb.json`, `scripts/ingest_portfolio_to_aurx.py`, or `.github/workflows/ingest-aurx.yml` on `main` (or triggering **Actions -> Ingest Aurx Portfolio KB -> Run workflow** via `workflow_dispatch`) automatically validates `--dry-run` and runs `python scripts/ingest_portfolio_to_aurx.py`.
+   - **Required Repository Secret**: Configure `AURX_STAFF_TOKEN` under **Settings -> Secrets and variables -> Actions** in `h4xi0n/h4xi0n.github.io`.
+   - **Security Hygiene**: Uses least-privilege `permissions` (`contents: read`, `packages: none`, `pull-requests: none`) and immutable 40-character commit SHAs for `actions/checkout` and `actions/setup-python`.
 
 ## Local Preview
 
