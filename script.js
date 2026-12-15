@@ -699,6 +699,8 @@
     const opts = options || {};
     this.kbUrl = opts.kbUrl || AURX_KB_URL;
     this.endpoint = opts.endpoint || "";
+    this.projectId = opts.projectId || "";
+    this.modelProvider = opts.modelProvider || "";
     this.kb = null;
     this.index = null;
     this.loadPromise = null;
@@ -979,13 +981,21 @@
 
   StaticAurxClient.prototype.streamLive = function (request, onEvent, signal) {
     const baseUrl = this.endpoint.replace(/\/+$/, "");
+    const payload = Object.assign({}, request);
+    if (this.projectId && !payload.projectId) {
+      payload.projectId = this.projectId;
+    }
+    if (this.modelProvider && !payload.provider) {
+      payload.provider = this.modelProvider;
+    }
+
     return fetch(baseUrl + "/chat/stream", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Accept: "text/event-stream"
       },
-      body: JSON.stringify(request),
+      body: JSON.stringify(payload),
       signal: signal
     }).then(function (res) {
       if (!res.ok || !res.body || res.status === 429 || res.status >= 500) {
@@ -999,6 +1009,16 @@
       let buffer = "";
       let currentEvent = "message";
       let dataLines = [];
+      let bufferedEvents = [];
+      let hasEmittedContent = false;
+
+      function cancelReaderQuietly() {
+        try {
+          reader.cancel().catch(function () {});
+        } catch (_err) {
+          // Ignore cancel errors
+        }
+      }
 
       function dispatchFrame() {
         if (!dataLines.length) {
@@ -1007,25 +1027,67 @@
         }
         const rawData = dataLines.join("\n");
         dataLines = [];
+        let parsed = null;
         try {
-          const parsed = JSON.parse(rawData);
-          onEvent({ event: currentEvent, data: parsed });
+          parsed = JSON.parse(rawData);
         } catch (_err) {
-          // Ignore malformed SSE frame
+          currentEvent = "message";
+          return;
         }
+
+        const evtName = currentEvent;
         currentEvent = "message";
+
+        if (!hasEmittedContent) {
+          if (evtName === "retrieval_empty") {
+            cancelReaderQuietly();
+            const emptyErr = new Error("AURX_LIVE_RETRIEVAL_EMPTY");
+            emptyErr.code = "RETRIEVAL_EMPTY";
+            throw emptyErr;
+          }
+          if (evtName === "error") {
+            cancelReaderQuietly();
+            const streamErr = new Error((parsed && parsed.message) || "AURX_LIVE_ERROR");
+            streamErr.code = (parsed && parsed.code) || "LIVE_ERROR";
+            throw streamErr;
+          }
+          if (evtName === "token") {
+            hasEmittedContent = true;
+            bufferedEvents.forEach(function (queued) {
+              onEvent(queued);
+            });
+            bufferedEvents = [];
+            onEvent({ event: evtName, data: parsed });
+            return;
+          }
+          if (evtName === "done") {
+            const emptyDoneErr = new Error("AURX_LIVE_EMPTY_STREAM");
+            emptyDoneErr.code = "EMPTY_STREAM";
+            throw emptyDoneErr;
+          }
+          bufferedEvents.push({ event: evtName, data: parsed });
+          return;
+        }
+
+        onEvent({ event: evtName, data: parsed });
       }
 
       function readLoop() {
         return reader.read().then(function (result) {
           if (result.done) {
             dispatchFrame();
+            if (!hasEmittedContent) {
+              const noContentErr = new Error("AURX_LIVE_EMPTY_STREAM");
+              noContentErr.code = "EMPTY_STREAM";
+              throw noContentErr;
+            }
             return;
           }
           buffer += decoder.decode(result.value, { stream: true });
           const lines = buffer.split(/\r?\n/);
           buffer = lines.pop() || "";
-          lines.forEach(function (line) {
+          for (let i = 0; i < lines.length; i += 1) {
+            const line = lines[i];
             if (line === "") {
               dispatchFrame();
             } else if (line.indexOf("event:") === 0) {
@@ -1033,7 +1095,7 @@
             } else if (line.indexOf("data:") === 0) {
               dataLines.push(line.slice(5).trimStart());
             }
-          });
+          }
           return readLoop();
         });
       }
@@ -1212,9 +1274,20 @@
       ""
     ).trim();
 
+    const metaProjectIdEl = document.querySelector('meta[name="aurx-project-id"]');
+    const aurxProjectId = (
+      (metaProjectIdEl && metaProjectIdEl.getAttribute("content")) ||
+      aurxWidget.getAttribute("data-project-id") ||
+      "arun-portfolio"
+    ).trim();
+
+    const aurxModelProvider = aurxEndpoint ? "nvidia-nim" : "mock";
+
     const aurxClient = new StaticAurxClient({
       kbUrl: AURX_KB_URL,
-      endpoint: aurxEndpoint
+      endpoint: aurxEndpoint,
+      projectId: aurxProjectId,
+      modelProvider: aurxModelProvider
     });
 
     let lastFocusedBeforeAurx = null;
@@ -1276,7 +1349,7 @@
     function buildAurxConfig() {
       const cfg = {
         agentName: "AURX.AI // PORTFOLIO RAG",
-        modelProvider: "mock",
+        modelProvider: aurxModelProvider,
         knowledgeSources: [],
         theme: state.theme,
         domainPreset: "engineering",
