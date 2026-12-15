@@ -9,6 +9,8 @@ on:
       - scripts/ingest_portfolio_to_aurx.py
       - .github/workflows/ingest-aurx.yml
   workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * *"
 
 permissions:
   contents: read
@@ -33,10 +35,13 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Validate KB payload (dry-run)
+      - name: Validate KB & GitHub repo payloads (dry-run)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python scripts/ingest_portfolio_to_aurx.py --dry-run
 
       - name: Ingest public documents to @aurx/server
         env:
           AURX_STAFF_TOKEN: ${{ secrets.AURX_STAFF_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python scripts/ingest_portfolio_to_aurx.py

@@ -18,8 +18,8 @@ Static, zero-backend, zero-dependency developer portfolio designed as an **Engin
 - `script.js` — Progressive enhancement for domain filtering, module rail selection, pipeline-stage inspection, `Ctrl+K` / `/` quick-jump palette, theme persistence + `<aurx-chat theme="...">` sync, clipboard copy with fallback, lazy-loader for `aurx-embed.iife.js`, and `StaticAurxClient` (`AurxApiClient` adapter with live `@aurx/server` + static fallback).
 - `aurx-embed.iife.js` — Compiled `@aurx/embed` (`<aurx-chat>` Shadow DOM Web Component & `AurxEmbed.Aurx.init()` runtime) built from `https://github.com/h4xi0n/aurx.ai`, lazy-loaded only on `#aurx-fab` click.
 - `aurx-kb.json` — Pre-vectorized public-only knowledge base (`version: 1`, `10` documents, `20` chunks, `256`-dim L2-normalized FNV-1a embeddings, `visibility: "public"`, `allowedRoles: ["public"]`) generated strictly from `index.html`.
-- `scripts/ingest_portfolio_to_aurx.py` — Zero-dependency Python 3 stdlib CLI that reads `aurx-kb.json`, groups public chunks per document, and `POST`s them to `https://15.135.216.71.sslip.io/api/v1/documents` under `projectId="arun-portfolio"` using `AURX_STAFF_TOKEN` (or `AURX_INGEST_TOKEN`).
-- `.github/workflows/ingest-aurx.yml` — Hardened GitHub Actions workflow (`contents: read`, SHA-pinned actions) that automatically runs `scripts/ingest_portfolio_to_aurx.py` on `push` to `main` (when `aurx-kb.json`, `scripts/ingest_portfolio_to_aurx.py`, or the workflow changes) or via `workflow_dispatch`.
+- `scripts/ingest_portfolio_to_aurx.py` — Zero-dependency Python 3 stdlib CLI that ingests both (1) the 10 public resume/portfolio documents from `aurx-kb.json` and (2) all public non-fork GitHub repositories for `h4xi0n` (metadata + bounded `README.md` via GitHub REST API, optional `GITHUB_TOKEN`, `--skip-github` for offline dry-runs) into `https://15.135.216.71.sslip.io/api/v1/documents` under `projectId="arun-portfolio"` using `AURX_STAFF_TOKEN` (or `AURX_INGEST_TOKEN`).
+- `.github/workflows/ingest-aurx.yml` — Hardened GitHub Actions workflow (`contents: read`, SHA-pinned actions) that automatically runs `scripts/ingest_portfolio_to_aurx.py` on `push` to `main` (when `aurx-kb.json`, `scripts/ingest_portfolio_to_aurx.py`, or the workflow changes), daily on `schedule` (`cron: "0 3 * * *"`), or via `workflow_dispatch`.
 - `.nojekyll` — Empty marker file disabling Jekyll processing on GitHub Pages.
 
 ## Aurx.ai Embedded Portfolio Assistant (`@aurx/embed`)
@@ -32,14 +32,17 @@ The floating **Ask Aurx.ai** button (`#aurx-fab`) lazy-loads `aurx-embed.iife.js
 4. **Rebuilding & Ingesting the KB** — Whenever `index.html` content changes, regenerate `aurx-kb.json` from the parent workspace root, and ingest the public documents into `@aurx/server` under `projectId="arun-portfolio"`:
 
 ```bash
-# Validate payload locally without network calls (from github-page/)
+# Validate KB + GitHub repo payloads locally (from github-page/)
 python scripts/ingest_portfolio_to_aurx.py --dry-run
 
-# Live ingest locally (supports AURX_STAFF_TOKEN or AURX_INGEST_TOKEN)
-AURX_STAFF_TOKEN=... python scripts/ingest_portfolio_to_aurx.py
+# Offline dry-run (KB docs only, skipping GitHub API calls)
+python scripts/ingest_portfolio_to_aurx.py --dry-run --skip-github
+
+# Live ingest locally (supports AURX_STAFF_TOKEN or AURX_INGEST_TOKEN; optional GITHUB_TOKEN avoids rate limits)
+AURX_STAFF_TOKEN=... GITHUB_TOKEN=... python scripts/ingest_portfolio_to_aurx.py
 ```
 
-5. **GitHub Actions Auto-Ingest (`.github/workflows/ingest-aurx.yml`)** — Pushing updates to `aurx-kb.json`, `scripts/ingest_portfolio_to_aurx.py`, or `.github/workflows/ingest-aurx.yml` on `main` (or triggering **Actions -> Ingest Aurx Portfolio KB -> Run workflow** via `workflow_dispatch`) automatically validates `--dry-run` and runs `python scripts/ingest_portfolio_to_aurx.py`.
+5. **GitHub Actions Auto-Ingest (`.github/workflows/ingest-aurx.yml`)** — Pushing updates to `aurx-kb.json`, `scripts/ingest_portfolio_to_aurx.py`, or `.github/workflows/ingest-aurx.yml` on `main`, running on the daily `0 3 * * *` UTC cron schedule (to pick up new public GitHub repos automatically), or triggering **Actions -> Ingest Aurx Portfolio KB -> Run workflow** via `workflow_dispatch` automatically validates `--dry-run` and runs `python scripts/ingest_portfolio_to_aurx.py` with `GITHUB_TOKEN` and `AURX_STAFF_TOKEN`.
    - **Required Repository Secret**: Configure `AURX_STAFF_TOKEN` under **Settings -> Secrets and variables -> Actions** in `h4xi0n/h4xi0n.github.io`.
    - **Security Hygiene**: Uses least-privilege `permissions` (`contents: read`, `packages: none`, `pull-requests: none`) and immutable 40-character commit SHAs for `actions/checkout` and `actions/setup-python`.
 

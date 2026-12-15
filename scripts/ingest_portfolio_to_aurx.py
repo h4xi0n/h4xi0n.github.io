@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Ingest public-only portfolio documents from aurx-kb.json into @aurx/server
+"""Ingest public-only portfolio documents from aurx-kb.json and public GitHub
+repositories (metadata + README.md) for h4xi0n into @aurx/server
 (default: https://15.135.216.71.sslip.io/api/v1/documents).
 
 Zero external dependencies (Python 3 stdlib only).
 Requires AURX_STAFF_TOKEN (or AURX_INGEST_TOKEN) environment variable unless
---dry-run is passed.
+--dry-run is passed. Optional GITHUB_TOKEN avoids GitHub REST API rate limits.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ import json
 import os
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -23,6 +25,10 @@ DEFAULT_KB_PATH = REPO_ROOT / "aurx-kb.json"
 DEFAULT_ENDPOINT = "https://15.135.216.71.sslip.io/api/v1"
 DEFAULT_PROJECT_ID = "arun-portfolio"
 DEFAULT_ROUTE = "/documents"
+DEFAULT_GITHUB_USER = "h4xi0n"
+DEFAULT_MAX_README_CHARS = 12000
+GITHUB_API_BASE = "https://api.github.com"
+USER_AGENT = "arun-portfolio-aurx-ingest/1.0"
 
 
 def build_public_payloads(
@@ -85,6 +91,178 @@ def build_public_payloads(
     return payloads
 
 
+def _github_headers(
+    github_token: str | None,
+    accept: str = "application/vnd.github+json",
+) -> dict[str, str]:
+    headers = {
+        "Accept": accept,
+        "User-Agent": USER_AGENT,
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+    if github_token:
+        headers["Authorization"] = f"Bearer {github_token}"
+    return headers
+
+
+def fetch_github_public_repos(
+    username: str,
+    github_token: str | None = None,
+    include_forks: bool = False,
+    timeout_seconds: int = 30,
+) -> list[dict[str, Any]]:
+    """Fetch all public repositories for a GitHub user via the REST API."""
+    repos: list[dict[str, Any]] = []
+    page = 1
+    per_page = 100
+
+    while True:
+        query = urllib.parse.urlencode(
+            {
+                "type": "public",
+                "sort": "updated",
+                "per_page": per_page,
+                "page": page,
+            }
+        )
+        url = f"{GITHUB_API_BASE}/users/{urllib.parse.quote(username)}/repos?{query}"
+        req = urllib.request.Request(
+            url,
+            method="GET",
+            headers=_github_headers(github_token),
+        )
+        with urllib.request.urlopen(req, timeout=timeout_seconds) as resp:
+            raw = resp.read().decode("utf-8")
+            batch = json.loads(raw) if raw else []
+
+        if not isinstance(batch, list) or not batch:
+            break
+
+        for repo in batch:
+            if repo.get("private", False):
+                continue
+            if not include_forks and repo.get("fork", False):
+                continue
+            repos.append(repo)
+
+        if len(batch) < per_page:
+            break
+        page += 1
+
+    return repos
+
+
+def fetch_github_readme(
+    owner: str,
+    repo_name: str,
+    github_token: str | None = None,
+    max_chars: int = DEFAULT_MAX_README_CHARS,
+    timeout_seconds: int = 30,
+) -> str | None:
+    """Fetch raw README.md content for a GitHub repository, bounded to max_chars."""
+    url = (
+        f"{GITHUB_API_BASE}/repos/"
+        f"{urllib.parse.quote(owner)}/{urllib.parse.quote(repo_name)}/readme"
+    )
+    req = urllib.request.Request(
+        url,
+        method="GET",
+        headers=_github_headers(
+            github_token,
+            accept="application/vnd.github.raw+json",
+        ),
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout_seconds) as resp:
+            text = resp.read().decode("utf-8", errors="replace").strip()
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            return None
+        raise
+
+    if not text:
+        return None
+    if max_chars > 0 and len(text) > max_chars:
+        return text[:max_chars].rstrip() + "\n\n[... README truncated ...]"
+    return text
+
+
+def build_github_repo_payloads(
+    username: str,
+    project_id: str,
+    github_token: str | None = None,
+    include_forks: bool = False,
+    max_readme_chars: int = DEFAULT_MAX_README_CHARS,
+) -> list[dict[str, Any]]:
+    """Build @aurx/server public document payloads from GitHub repos + READMEs."""
+    repos = fetch_github_public_repos(
+        username=username,
+        github_token=github_token,
+        include_forks=include_forks,
+    )
+    payloads: list[dict[str, Any]] = []
+
+    for repo in repos:
+        name = (repo.get("name") or "").strip()
+        if not name:
+            continue
+        full_name = (repo.get("full_name") or f"{username}/{name}").strip()
+        html_url = (repo.get("html_url") or f"https://github.com/{full_name}").strip()
+        description = (repo.get("description") or "").strip()
+        language = (repo.get("language") or "").strip()
+        homepage = (repo.get("homepage") or "").strip()
+        topics = repo.get("topics") or []
+        stars = repo.get("stargazers_count", 0)
+        forks = repo.get("forks_count", 0)
+        license_info = repo.get("license") or {}
+        license_name = (
+            license_info.get("spdx_id") or license_info.get("name") or ""
+        ).strip()
+        updated_at = (repo.get("updated_at") or "").strip()
+
+        meta_lines = [
+            f"Repository: {full_name}",
+            f"URL: {html_url}",
+        ]
+        if description:
+            meta_lines.append(f"Description: {description}")
+        if language:
+            meta_lines.append(f"Primary Language: {language}")
+        if topics:
+            meta_lines.append(f"Topics: {', '.join(str(t) for t in topics)}")
+        if homepage:
+            meta_lines.append(f"Homepage: {homepage}")
+        if license_name and license_name != "NOASSERTION":
+            meta_lines.append(f"License: {license_name}")
+        meta_lines.append(f"Stars: {stars} | Forks: {forks}")
+        if updated_at:
+            meta_lines.append(f"Last Updated: {updated_at}")
+
+        readme = fetch_github_readme(
+            owner=username,
+            repo_name=name,
+            github_token=github_token,
+            max_chars=max_readme_chars,
+        )
+        sections = ["\n".join(meta_lines)]
+        if readme:
+            sections.append(f"README\n{readme}")
+
+        payloads.append(
+            {
+                "title": f"GitHub Repository: {full_name}",
+                "content": "\n\n".join(sections).strip(),
+                "visibility": "public",
+                "allowedRoles": ["public"],
+                "projectId": project_id,
+                "sourceId": f"github-repo-{name}",
+                "externalPath": html_url,
+            }
+        )
+
+    return payloads
+
+
 def post_document(
     url: str,
     token: str,
@@ -110,7 +288,7 @@ def post_document(
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Ingest public portfolio KB documents into @aurx/server."
+        description="Ingest public portfolio KB docs and GitHub repos into @aurx/server."
     )
     parser.add_argument(
         "--endpoint",
@@ -135,9 +313,30 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help=f"Path to aurx-kb.json (default: {DEFAULT_KB_PATH})",
     )
     parser.add_argument(
+        "--github-user",
+        default=DEFAULT_GITHUB_USER,
+        help=f"GitHub username to ingest public repos from (default: {DEFAULT_GITHUB_USER})",
+    )
+    parser.add_argument(
+        "--max-readme-chars",
+        type=int,
+        default=DEFAULT_MAX_README_CHARS,
+        help=f"Maximum README characters per repo payload (default: {DEFAULT_MAX_README_CHARS})",
+    )
+    parser.add_argument(
+        "--include-forks",
+        action="store_true",
+        help="Include forked public repositories (default: non-fork public repos only).",
+    )
+    parser.add_argument(
+        "--skip-github",
+        action="store_true",
+        help="Skip fetching public GitHub repositories (useful for offline dry-runs).",
+    )
+    parser.add_argument(
         "--dry-run",
         action="store_true",
-        help="Validate and print payloads without making network requests.",
+        help="Validate and print payloads without making @aurx/server POST requests.",
     )
     return parser.parse_args(argv)
 
@@ -152,14 +351,40 @@ def main(argv: list[str] | None = None) -> int:
     with args.kb_path.open("r", encoding="utf-8") as fh:
         kb_data = json.load(fh)
 
-    payloads = build_public_payloads(kb_data, project_id=args.project_id)
+    kb_payloads = build_public_payloads(kb_data, project_id=args.project_id)
+
+    github_payloads: list[dict[str, Any]] = []
+    if not args.skip_github:
+        github_token = (
+            os.environ.get("GITHUB_TOKEN", "").strip()
+            or os.environ.get("GH_TOKEN", "").strip()
+            or None
+        )
+        try:
+            github_payloads = build_github_repo_payloads(
+                username=args.github_user,
+                project_id=args.project_id,
+                github_token=github_token,
+                include_forks=args.include_forks,
+                max_readme_chars=args.max_readme_chars,
+            )
+        except (urllib.error.HTTPError, urllib.error.URLError) as exc:
+            print(
+                f"ERROR: Failed to fetch public GitHub repos for '{args.github_user}': {exc}",
+                file=sys.stderr,
+            )
+            return 1
+
+    payloads = kb_payloads + github_payloads
     if not payloads:
         print("ERROR: No public documents found to ingest.", file=sys.stderr)
         return 1
 
     target_url = args.endpoint.rstrip("/") + args.route
     print(
-        f"Prepared {len(payloads)} public documents for projectId='{args.project_id}' -> {target_url}"
+        f"Prepared {len(payloads)} public documents "
+        f"(kb={len(kb_payloads)}, github={len(github_payloads)}) "
+        f"for projectId='{args.project_id}' -> {target_url}"
     )
 
     if args.dry_run:
@@ -168,7 +393,7 @@ def main(argv: list[str] | None = None) -> int:
                 f"  [{idx}/{len(payloads)}] sourceId={item['sourceId']} "
                 f"visibility={item['visibility']} chars={len(item['content'])}"
             )
-        print("Dry-run complete (no network requests sent).")
+        print("Dry-run complete (no @aurx/server POST requests sent).")
         return 0
 
     token = (
