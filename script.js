@@ -84,6 +84,11 @@
       themeLabel.textContent = isDark ? "Darkroom" : "Daylight";
     }
 
+    const aurxChatEl = document.querySelector("#aurx-mount-slot aurx-chat");
+    if (aurxChatEl) {
+      aurxChatEl.setAttribute("theme", theme);
+    }
+
     if (shouldPersist) {
       try {
         window.localStorage.setItem(THEME_STORAGE_KEY, theme);
@@ -908,7 +913,7 @@
 
       citations.push({
         index: citeIndex,
-        chunkId: item.chunk.id,
+        documentId: item.chunk.id,
         title: item.chunk.title,
         location: item.chunk.location,
         excerpt: excerpt.slice(0, 180),
@@ -922,36 +927,189 @@
     };
   };
 
-  StaticAurxClient.prototype.streamChat = function (rawQuery, onEvent) {
+  StaticAurxClient.prototype.health = function (signal) {
     const self = this;
-    const startedAt = performance.now();
+    if (self.endpoint) {
+      const baseUrl = self.endpoint.replace(/\/+$/, "");
+      return fetch(baseUrl + "/health", { method: "GET", signal: signal })
+        .then(function (res) {
+          if (!res.ok) throw new Error("HTTP_" + res.status);
+          return res.json();
+        })
+        .catch(function () {
+          return self.ensureLoaded().then(function (kb) {
+            return {
+              ok: true,
+              provider: "mock",
+              indexedDocs: (kb.documents || []).length,
+              indexedChunks: (kb.chunks || []).length
+            };
+          });
+        });
+    }
+    return self.ensureLoaded().then(function (kb) {
+      return {
+        ok: true,
+        provider: "mock",
+        indexedDocs: (kb.documents || []).length,
+        indexedChunks: (kb.chunks || []).length
+      };
+    });
+  };
+
+  StaticAurxClient.prototype.listDocuments = function (signal) {
+    const self = this;
+    if (self.endpoint) {
+      const baseUrl = self.endpoint.replace(/\/+$/, "");
+      return fetch(baseUrl + "/documents", { method: "GET", signal: signal })
+        .then(function (res) {
+          if (!res.ok) throw new Error("HTTP_" + res.status);
+          return res.json();
+        })
+        .catch(function () {
+          return self.ensureLoaded().then(function (kb) {
+            return { documents: kb.documents || [] };
+          });
+        });
+    }
+    return self.ensureLoaded().then(function (kb) {
+      return { documents: kb.documents || [] };
+    });
+  };
+
+  StaticAurxClient.prototype.streamLive = function (request, onEvent, signal) {
+    const baseUrl = this.endpoint.replace(/\/+$/, "");
+    return fetch(baseUrl + "/chat/stream", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "text/event-stream"
+      },
+      body: JSON.stringify(request),
+      signal: signal
+    }).then(function (res) {
+      if (!res.ok || !res.body || res.status === 429 || res.status >= 500) {
+        const err = new Error("AURX_LIVE_FALLBACK_" + res.status);
+        err.status = res.status;
+        throw err;
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let currentEvent = "message";
+      let dataLines = [];
+
+      function dispatchFrame() {
+        if (!dataLines.length) {
+          currentEvent = "message";
+          return;
+        }
+        const rawData = dataLines.join("\n");
+        dataLines = [];
+        try {
+          const parsed = JSON.parse(rawData);
+          onEvent({ event: currentEvent, data: parsed });
+        } catch (_err) {
+          // Ignore malformed SSE frame
+        }
+        currentEvent = "message";
+      }
+
+      function readLoop() {
+        return reader.read().then(function (result) {
+          if (result.done) {
+            dispatchFrame();
+            return;
+          }
+          buffer += decoder.decode(result.value, { stream: true });
+          const lines = buffer.split(/\r?\n/);
+          buffer = lines.pop() || "";
+          lines.forEach(function (line) {
+            if (line === "") {
+              dispatchFrame();
+            } else if (line.indexOf("event:") === 0) {
+              currentEvent = line.slice(6).trim();
+            } else if (line.indexOf("data:") === 0) {
+              dataLines.push(line.slice(5).trimStart());
+            }
+          });
+          return readLoop();
+        });
+      }
+
+      return readLoop();
+    });
+  };
+
+  StaticAurxClient.prototype.streamStatic = function (rawQuery, minScore, onEvent, signal) {
+    const self = this;
     const query = aurxSanitizeQuery(rawQuery);
+    const threshold = typeof minScore === "number" ? minScore : AURX_MIN_SCORE;
 
     if (!query) {
-      onEvent({ type: "retrieval_empty", data: { reason: "empty_query" } });
-      onEvent({ type: "done", data: { latencyMs: 0, chunkCount: 0 } });
+      onEvent({
+        event: "retrieval_empty",
+        data: {
+          message: "Please enter a question about Arun Krishnan's public portfolio.",
+          threshold: threshold
+        }
+      });
+      onEvent({ event: "done", data: { finishReason: "empty" } });
       return Promise.resolve();
     }
 
     onEvent({
-      type: "step",
-      data: { stage: "retrieving", label: "Searching public portfolio..." }
+      event: "step",
+      data: {
+        stepId: "step-retrieve",
+        type: "retrieval",
+        label: "Searching public portfolio...",
+        status: "running"
+      }
     });
 
     return self.ensureLoaded().then(function () {
+      if (signal && signal.aborted) {
+        onEvent({ event: "done", data: { finishReason: "aborted" } });
+        return;
+      }
+
       const ranked = self.hybridRetrieve(query);
       const result = self.synthesizeGrounded(query, ranked);
 
+      onEvent({
+        event: "step",
+        data: {
+          stepId: "step-retrieve",
+          type: "retrieval",
+          label: "Searching public portfolio...",
+          status: "done"
+        }
+      });
+
       if (!result) {
-        const emptyLatency = Math.round(performance.now() - startedAt);
-        onEvent({ type: "retrieval_empty", data: { reason: "below_min_score" } });
-        onEvent({ type: "done", data: { latencyMs: emptyLatency, chunkCount: 0 } });
+        onEvent({
+          event: "retrieval_empty",
+          data: {
+            message:
+              "That topic is outside Arun Krishnan's public portfolio scope. " +
+              "Try asking about #systems (VEAS, MAS, Video SDK, MDM), #experience (LOG-01..03, BCA), #capabilities, or #contact.",
+            threshold: threshold
+          }
+        });
+        onEvent({ event: "done", data: { finishReason: "empty" } });
         return;
       }
 
       onEvent({
-        type: "step",
-        data: { stage: "synthesizing", label: "Synthesizing grounded answer..." }
+        event: "step",
+        data: {
+          stepId: "step-synth",
+          type: "synthesis",
+          label: "Synthesizing grounded answer...",
+          status: "running"
+        }
       });
 
       const tokens = result.text.split(/(\s+)/);
@@ -960,16 +1118,29 @@
         const stepSize = 6;
 
         function pump() {
+          if (signal && signal.aborted) {
+            onEvent({ event: "done", data: { finishReason: "aborted" } });
+            resolve();
+            return;
+          }
           if (cursor >= tokens.length) {
-            const latencyMs = Math.round(performance.now() - startedAt);
-            onEvent({ type: "citations", data: { citations: result.citations } });
-            onEvent({ type: "done", data: { latencyMs: latencyMs, chunkCount: result.citations.length } });
+            onEvent({ event: "citations", data: { citations: result.citations } });
+            onEvent({
+              event: "step",
+              data: {
+                stepId: "step-synth",
+                type: "synthesis",
+                label: "Synthesizing grounded answer...",
+                status: "done"
+              }
+            });
+            onEvent({ event: "done", data: { finishReason: "stop" } });
             resolve();
             return;
           }
           const slice = tokens.slice(cursor, cursor + stepSize).join("");
           cursor += stepSize;
-          onEvent({ type: "token", data: { text: slice } });
+          onEvent({ event: "token", data: { delta: slice } });
           window.setTimeout(pump, 14);
         }
 
@@ -978,254 +1149,238 @@
     });
   };
 
+  StaticAurxClient.prototype.streamChat = function (request, options) {
+    const self = this;
+    const isStringReq = typeof request === "string";
+    const rawQuery = isStringReq ? request : (request && request.message) || "";
+    const minScore = !isStringReq && request && typeof request.minScore === "number"
+      ? request.minScore
+      : AURX_MIN_SCORE;
+    const onEvent = typeof options === "function"
+      ? options
+      : (options && options.onEvent) || function () {};
+    const signal = options && options.signal;
+
+    if (self.endpoint && !isStringReq) {
+      let receivedAny = false;
+      return self.streamLive(
+        request,
+        function (evt) {
+          receivedAny = true;
+          onEvent(evt);
+        },
+        signal
+      ).catch(function (err) {
+        if (signal && signal.aborted) {
+          onEvent({ event: "done", data: { finishReason: "aborted" } });
+          return;
+        }
+        if (receivedAny) {
+          onEvent({
+            event: "error",
+            data: {
+              code: "STREAM_INTERRUPTED",
+              message: err && err.message ? err.message : "Live stream interrupted.",
+              retryable: true
+            }
+          });
+          onEvent({ event: "done", data: { finishReason: "error" } });
+          return;
+        }
+        return self.streamStatic(rawQuery, minScore, onEvent, signal);
+      });
+    }
+
+    return self.streamStatic(rawQuery, minScore, onEvent, signal);
+  };
+
   /* ------------------------------------------------------------------------
-     FloatingChatWidget UI Controller (WCAG 2.2 AA & XSS-Safe DOM)
+     @aurx/embed Lazy-Loader & Host Controller (WCAG 2.2 AA & Theme Sync)
      ------------------------------------------------------------------------ */
   const aurxWidget = document.getElementById("aurx-widget");
   const aurxFab = document.getElementById("aurx-fab");
-  const aurxPanel = document.getElementById("aurx-panel");
+  const aurxChatHost = document.getElementById("aurx-chat-host");
   const aurxClose = document.getElementById("aurx-close");
-  const aurxMessages = document.getElementById("aurx-messages");
-  const aurxStatus = document.getElementById("aurx-status");
-  const aurxForm = document.getElementById("aurx-form");
-  const aurxInput = document.getElementById("aurx-input");
-  const aurxSend = document.getElementById("aurx-send");
-  const aurxChips = Array.from(document.querySelectorAll("[data-aurx-prompt]"));
+  const aurxHostStatus = document.getElementById("aurx-host-status");
+  const aurxMountSlot = document.getElementById("aurx-mount-slot");
 
-  if (aurxWidget && aurxFab && aurxPanel && aurxMessages && aurxForm && aurxInput) {
+  if (aurxWidget && aurxFab && aurxChatHost && aurxMountSlot) {
+    const metaEndpointEl = document.querySelector('meta[name="aurx-endpoint"]');
+    const aurxEndpoint = (
+      (metaEndpointEl && metaEndpointEl.getAttribute("content")) ||
+      aurxWidget.getAttribute("data-endpoint") ||
+      ""
+    ).trim();
+
     const aurxClient = new StaticAurxClient({
       kbUrl: AURX_KB_URL,
-      endpoint: aurxWidget.getAttribute("data-endpoint") || ""
+      endpoint: aurxEndpoint
     });
 
     let lastFocusedBeforeAurx = null;
-    let aurxBusy = false;
-    let aurxInitialized = false;
+    let aurxLoadPromise = null;
+    let aurxInstance = null;
 
-    function navigateToCitation(location) {
-      if (!location || location.charAt(0) !== "#") return;
-      if (location.indexOf("#mod-") === 0) {
-        const modId = location.slice(5);
-        applyFilter("all");
-        selectModule(modId, {
-          scrollIntoView: true,
-          announceSelection: true,
-          focusSheet: true
-        });
+    function setHostStatus(text) {
+      if (!aurxHostStatus) return;
+      if (!text) {
+        aurxHostStatus.hidden = true;
+        aurxHostStatus.textContent = "";
       } else {
-        focusSectionTarget(location.slice(1));
-      }
-      if (window.matchMedia && window.matchMedia("(max-width: 767px)").matches) {
-        closeAurxPanel(false);
+        aurxHostStatus.hidden = false;
+        aurxHostStatus.textContent = text;
       }
     }
 
-    function renderTextWithCitations(container, text, citations) {
-      container.textContent = "";
-      const citationMap = Object.create(null);
-      (citations || []).forEach(function (c) {
-        citationMap[String(c.index)] = c;
+    function getAurxGlobal() {
+      if (window.AurxEmbed && window.AurxEmbed.Aurx && typeof window.AurxEmbed.Aurx.init === "function") {
+        return window.AurxEmbed.Aurx;
+      }
+      if (window.Aurx && typeof window.Aurx.init === "function") {
+        return window.Aurx;
+      }
+      return null;
+    }
+
+    function loadAurxEmbed() {
+      const existing = getAurxGlobal();
+      if (existing) {
+        return Promise.resolve(existing);
+      }
+      if (aurxLoadPromise) {
+        return aurxLoadPromise;
+      }
+
+      aurxLoadPromise = new Promise(function (resolve, reject) {
+        const script = document.createElement("script");
+        script.src = "aurx-embed.iife.js";
+        script.async = true;
+        script.onload = function () {
+          const aurxApi = getAurxGlobal();
+          if (aurxApi) {
+            resolve(aurxApi);
+          } else {
+            reject(new Error("Aurx.init not found in aurx-embed.iife.js"));
+          }
+        };
+        script.onerror = function () {
+          aurxLoadPromise = null;
+          reject(new Error("Failed to load aurx-embed.iife.js"));
+        };
+        document.head.appendChild(script);
       });
 
-      const parts = text.split(/(\[\d+\])/g);
-      parts.forEach(function (part) {
-        const match = part.match(/^\[(\d+)\]$/);
-        if (match && citationMap[match[1]]) {
-          const cite = citationMap[match[1]];
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "aurx-inline-cite";
-          btn.textContent = part;
-          btn.setAttribute("aria-label", "Jump to source " + part + ": " + cite.title);
-          btn.addEventListener("click", function () {
-            navigateToCitation(cite.location);
+      return aurxLoadPromise;
+    }
+
+    function buildAurxConfig() {
+      const cfg = {
+        agentName: "AURX.AI // PORTFOLIO RAG",
+        modelProvider: "mock",
+        knowledgeSources: [],
+        theme: state.theme,
+        domainPreset: "engineering",
+        minConfidence: AURX_MIN_SCORE,
+        topK: 5,
+        welcomeMessage:
+          "Ask me about Arun Krishnan's public portfolio — VEAS, MAS, MediaCodec Video SDK, Enterprise MDM/DPM, experience, BCA degree, or contact channels.",
+        starterPrompts: [
+          "Tell me about VEAS and MAS",
+          "What is Arun's MediaCodec and Video SDK experience?",
+          "Explain Enterprise MDM, DPM, and Kiosk work",
+          "What is his education, experience, and contact info?"
+        ]
+      };
+      if (aurxEndpoint) {
+        cfg.apiBaseUrl = aurxEndpoint;
+      }
+      return cfg;
+    }
+
+    function ensureAurxMounted() {
+      if (aurxInstance) {
+        aurxInstance.element.setAttribute("theme", state.theme);
+        return Promise.resolve(aurxInstance);
+      }
+
+      setHostStatus("Loading Aurx.ai portfolio assistant...");
+      return loadAurxEmbed().then(function (AurxApi) {
+        if (!aurxInstance) {
+          aurxInstance = AurxApi.init(buildAurxConfig(), aurxMountSlot, {
+            apiClient: aurxClient
           });
-          container.appendChild(btn);
-        } else {
-          container.appendChild(document.createTextNode(part));
+          aurxInstance.element.setAttribute("compact", "true");
+          aurxInstance.element.setAttribute("theme", state.theme);
         }
+        setHostStatus("");
+        return aurxInstance;
       });
     }
 
-    function appendMessage(role, initialText) {
-      const bubble = document.createElement("div");
-      bubble.className = "aurx-msg " + (role === "user" ? "aurx-msg-user" : "aurx-msg-assistant");
-
-      const p = document.createElement("p");
-      p.className = "aurx-msg-text";
-      p.textContent = initialText || "";
-      bubble.appendChild(p);
-
-      aurxMessages.appendChild(bubble);
-      aurxMessages.scrollTop = aurxMessages.scrollHeight;
-      return { bubble: bubble, textEl: p };
-    }
-
-    function appendCitationPills(bubble, citations) {
-      if (!citations || !citations.length) return;
-      const row = document.createElement("div");
-      row.className = "aurx-citations";
-
-      citations.forEach(function (cite) {
-        const pill = document.createElement("button");
-        pill.type = "button";
-        pill.className = "aurx-cite-pill";
-        pill.textContent = "[" + cite.index + "] " + cite.title + " (" + cite.location + ")";
-        pill.addEventListener("click", function () {
-          navigateToCitation(cite.location);
-        });
-        row.appendChild(pill);
-      });
-
-      bubble.appendChild(row);
-      aurxMessages.scrollTop = aurxMessages.scrollHeight;
-    }
-
-    function setAurxStatus(label) {
-      if (!aurxStatus) return;
-      if (!label) {
-        aurxStatus.hidden = true;
-        aurxStatus.textContent = "";
-      } else {
-        aurxStatus.hidden = false;
-        aurxStatus.textContent = label;
-      }
-    }
-
-    function setAurxBusy(busy) {
-      aurxBusy = busy;
-      if (aurxSend) aurxSend.disabled = busy;
-      aurxChips.forEach(function (chip) { chip.disabled = busy; });
-    }
-
-    function submitAurxQuery(rawText) {
-      if (aurxBusy) return;
-      const clean = aurxSanitizeQuery(rawText);
-      if (!clean) return;
-
-      appendMessage("user", clean);
-      aurxInput.value = "";
-      setAurxBusy(true);
-
-      const assistantMsg = appendMessage("assistant", "");
-      let streamedText = "";
-
-      aurxClient.streamChat(clean, function (evt) {
-        if (evt.type === "step") {
-          setAurxStatus(evt.data.label);
-        } else if (evt.type === "token") {
-          streamedText += evt.data.text;
-          assistantMsg.textEl.textContent = streamedText;
-          aurxMessages.scrollTop = aurxMessages.scrollHeight;
-        } else if (evt.type === "citations") {
-          renderTextWithCitations(assistantMsg.textEl, streamedText, evt.data.citations);
-          appendCitationPills(assistantMsg.bubble, evt.data.citations);
-        } else if (evt.type === "retrieval_empty") {
-          assistantMsg.textEl.textContent =
-            "That topic is outside Arun Krishnan's public portfolio scope. " +
-            "Try asking about #systems (VEAS, MAS, Video SDK, MDM), #experience (LOG-01..03, BCA), #capabilities, or #contact.";
-          appendCitationPills(assistantMsg.bubble, [
-            { index: 1, title: "01.Systems Workbench", location: "#systems" },
-            { index: 2, title: "02.Experience & Education", location: "#experience" },
-            { index: 3, title: "04.Contact & I/O", location: "#contact" }
-          ]);
-        } else if (evt.type === "done") {
-          setAurxStatus("");
-          setAurxBusy(false);
-          aurxInput.focus();
-        }
-      }).catch(function () {
-        assistantMsg.textEl.textContent =
-          "Unable to load public portfolio knowledge base (aurx-kb.json). Please browse #systems, #experience, or #contact directly.";
-        setAurxStatus("");
-        setAurxBusy(false);
-      });
-    }
-
-    function openAurxPanel() {
-      if (!aurxPanel.hidden) return;
+    function openAurxHost() {
+      if (!aurxChatHost.hidden) return;
       lastFocusedBeforeAurx = document.activeElement;
-      aurxPanel.hidden = false;
+      aurxChatHost.hidden = false;
       aurxFab.setAttribute("aria-expanded", "true");
-
-      if (!aurxInitialized) {
-        aurxInitialized = true;
-        appendMessage(
-          "assistant",
-          "Ask me about Arun Krishnan's public portfolio — VEAS, MAS, MediaCodec Video SDK, Enterprise MDM/DPM, experience, BCA degree, or contact channels."
-        );
-      }
-
-      aurxClient.ensureLoaded().catch(function () {
-        // Handled gracefully on query submission
-      });
-
-      aurxInput.focus();
       announce("Aurx.ai portfolio assistant opened");
+
+      ensureAurxMounted()
+        .then(function (inst) {
+          if (aurxChatHost.hidden) return;
+          if (inst && inst.element && inst.element.shadowRoot) {
+            const inputEl = inst.element.shadowRoot.querySelector("textarea, input");
+            if (inputEl && typeof inputEl.focus === "function") {
+              inputEl.focus();
+              return;
+            }
+          }
+          if (aurxClose) aurxClose.focus();
+        })
+        .catch(function () {
+          setHostStatus("Unable to load Aurx.ai assistant bundle. Browse #systems, #experience, or #contact directly.");
+        });
     }
 
-    function closeAurxPanel(restoreFocus) {
-      if (aurxPanel.hidden) return;
-      aurxPanel.hidden = true;
+    function closeAurxHost(restoreFocus) {
+      if (aurxChatHost.hidden) return;
+      aurxChatHost.hidden = true;
       aurxFab.setAttribute("aria-expanded", "false");
-      if (restoreFocus !== false && lastFocusedBeforeAurx && typeof lastFocusedBeforeAurx.focus === "function") {
-        lastFocusedBeforeAurx.focus();
-      } else if (restoreFocus !== false) {
-        aurxFab.focus();
+      if (restoreFocus !== false) {
+        if (lastFocusedBeforeAurx && typeof lastFocusedBeforeAurx.focus === "function" && lastFocusedBeforeAurx !== document.body) {
+          lastFocusedBeforeAurx.focus();
+        } else {
+          aurxFab.focus();
+        }
       }
       announce("Aurx.ai portfolio assistant closed");
     }
 
     aurxFab.addEventListener("click", function () {
-      if (aurxPanel.hidden) {
-        openAurxPanel();
+      if (aurxChatHost.hidden) {
+        openAurxHost();
       } else {
-        closeAurxPanel(true);
+        closeAurxHost(true);
       }
     });
 
     if (aurxClose) {
       aurxClose.addEventListener("click", function () {
-        closeAurxPanel(true);
+        closeAurxHost(true);
       });
     }
 
-    aurxForm.addEventListener("submit", function (event) {
-      event.preventDefault();
-      submitAurxQuery(aurxInput.value);
-    });
-
-    aurxChips.forEach(function (chip) {
-      chip.addEventListener("click", function () {
-        const promptText = chip.getAttribute("data-aurx-prompt") || "";
-        submitAurxQuery(promptText);
-      });
-    });
-
-    aurxPanel.addEventListener("keydown", function (event) {
+    aurxChatHost.addEventListener("keydown", function (event) {
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
-        closeAurxPanel(true);
-        return;
+        closeAurxHost(true);
       }
+    });
 
-      if (event.key === "Tab") {
-        const focusables = Array.from(
-          aurxPanel.querySelectorAll('button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])')
-        ).filter(function (el) {
-          return !el.hidden && el.offsetParent !== null;
-        });
-        if (!focusables.length) return;
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
-          event.preventDefault();
-          last.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault();
-          first.focus();
-        }
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && !aurxChatHost.hidden) {
+        event.preventDefault();
+        closeAurxHost(true);
       }
     });
   }

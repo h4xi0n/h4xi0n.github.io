@@ -7,6 +7,7 @@
   <meta name="description" content="Engineering spec-sheet and interactive systems portfolio of Arun Krishnan — Software Engineer specializing in Native Security, Mobile Platform, Media/Graphics pipelines, and Multi-Agent AI systems (8+ years).">
   <meta name="author" content="Arun Krishnan">
   <meta name="color-scheme" content="light dark">
+  <meta name="aurx-endpoint" content="">
   <link rel="stylesheet" href="styles.css">
   <script src="script.js" defer></script>
 </head>
@@ -1462,14 +1463,14 @@
     </div>
   </dialog>
 
-  <!-- AURX.AI PUBLIC-ONLY PORTFOLIO ASSISTANT (Progressive Enhancement) -->
+  <!-- AURX.AI EMBEDDED PORTFOLIO ASSISTANT (Lazy-loaded @aurx/embed Web Component) -->
   <aside class="aurx-widget" id="aurx-widget" aria-label="Aurx.ai Portfolio Assistant">
     <button
       type="button"
       class="aurx-fab"
       id="aurx-fab"
       aria-haspopup="dialog"
-      aria-controls="aurx-panel"
+      aria-controls="aurx-chat-host"
       aria-expanded="false"
       aria-label="Ask Aurx.ai about Arun Krishnan's public portfolio"
     >
@@ -1478,21 +1479,15 @@
     </button>
 
     <section
-      class="aurx-panel"
-      id="aurx-panel"
+      class="aurx-chat-host"
+      id="aurx-chat-host"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="aurx-panel-title"
+      aria-label="Aurx.ai Portfolio Assistant"
       hidden
     >
-      <header class="aurx-panel-header">
-        <div class="aurx-panel-title-group">
-          <span class="aurx-panel-led" aria-hidden="true"></span>
-          <div>
-            <h2 class="aurx-panel-title" id="aurx-panel-title">AURX.AI // PORTFOLIO RAG</h2>
-            <p class="aurx-panel-subtitle">Public-Only Vector &amp; BM25 &bull; Zero-Hallucination</p>
-          </div>
-        </div>
+      <div class="aurx-host-bar">
+        <span class="aurx-host-badge">AURX.AI // PORTFOLIO RAG</span>
         <button
           type="button"
           class="aurx-close-btn"
@@ -1503,42 +1498,9 @@
             <path d="M6 6l12 12M18 6l-12 12"></path>
           </svg>
         </button>
-      </header>
-
-      <div class="aurx-prompts" role="group" aria-label="Suggested portfolio questions">
-        <button type="button" class="aurx-chip" data-aurx-prompt="Tell me about VEAS and MAS">VEAS &amp; MAS</button>
-        <button type="button" class="aurx-chip" data-aurx-prompt="What is Arun's MediaCodec and Video SDK experience?">Video SDK</button>
-        <button type="button" class="aurx-chip" data-aurx-prompt="Explain Enterprise MDM, DPM, and Kiosk work">MDM &amp; DPM</button>
-        <button type="button" class="aurx-chip" data-aurx-prompt="What is his education, experience, and contact info?">Bio &amp; Contact</button>
       </div>
-
-      <div
-        class="aurx-messages"
-        id="aurx-messages"
-        role="log"
-        aria-live="polite"
-        aria-relevant="additions"
-      ></div>
-
-      <div class="aurx-status" id="aurx-status" aria-live="polite" hidden></div>
-
-      <form class="aurx-form" id="aurx-form" novalidate>
-        <label for="aurx-input" class="sr-only">Ask a question about Arun Krishnan's public portfolio</label>
-        <input
-          type="text"
-          id="aurx-input"
-          class="aurx-input"
-          maxlength="500"
-          placeholder="Ask about VEAS, MAS, MediaCodec, DPM, BCA..."
-          autocomplete="off"
-          spellcheck="false"
-        >
-        <button type="submit" class="aurx-send-btn" id="aurx-send" aria-label="Send question">
-          <svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M22 2 11 13M22 2l-7 20-4-9-9-4Z"></path>
-          </svg>
-        </button>
-      </form>
+      <div class="aurx-host-status" id="aurx-host-status" aria-live="polite" hidden></div>
+      <div class="aurx-mount-slot" id="aurx-mount-slot"></div>
     </section>
   </aside>
 </body>
