@@ -619,7 +619,7 @@
 
   const AURX_DOMAIN_IDS = [
     "log-01", "log-02", "log-03", "pin-01", "pin-02", "pin-03", "pin-04",
-    "pin-05", "pin-06", "edu-01", "ak-08", "veas", "mas", "dpm", "mediacodec",
+    "pin-05", "pin-06", "edu-01", "ak-08", "veas", "mas", "aurx", "dpm", "mediacodec",
     "glsl", "opengl", "lut", "ffmpeg", "bca", "oauth", "oidc", "mvvm",
     "kotlin", "java", "python", "samsung", "zebra", "kyocera", "ccavenue",
     "firebase", "cursor", "copilot", "rxjava", "espresso", "junit", "mockito"
@@ -979,7 +979,36 @@
     });
   };
 
+  StaticAurxClient.prototype._getPortfolioDocIds = function () {
+    const ids = new Set();
+    const docs = this.kb && Array.isArray(this.kb.documents) ? this.kb.documents : [];
+    for (let i = 0; i < docs.length; i += 1) {
+      if (docs[i] && docs[i].id) {
+        ids.add(String(docs[i].id));
+      }
+    }
+    return ids;
+  };
+
+  StaticAurxClient.prototype._isPortfolioCitation = function (citation, knownIds) {
+    if (!citation || typeof citation !== "object") return false;
+    const docId = String(citation.documentId || "").trim();
+    const filePath = String(citation.filePath || "").trim();
+    const title = String(citation.title || "").trim();
+    if (/^aurx-/i.test(docId) || /^aurx-/i.test(filePath) || /^aurx-/i.test(title)) {
+      return false;
+    }
+    if (this.projectId === "arun-portfolio") {
+      if (knownIds && knownIds.has(docId)) return true;
+      return /^(doc[-_]|github-repo-)/i.test(filePath) ||
+        /^(doc[-_]|github-repo-)/i.test(title) ||
+        /^(doc[-_]|github-repo-)/i.test(docId);
+    }
+    return true;
+  };
+
   StaticAurxClient.prototype.streamLive = function (request, onEvent, signal) {
+    const self = this;
     const baseUrl = this.endpoint.replace(/\/+$/, "");
     const payload = Object.assign({}, request);
     if (this.projectId && !payload.projectId) {
@@ -989,119 +1018,158 @@
       payload.provider = this.modelProvider;
     }
 
-    return fetch(baseUrl + "/chat/stream", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "text/event-stream"
-      },
-      body: JSON.stringify(payload),
-      signal: signal
-    }).then(function (res) {
-      if (!res.ok || !res.body || res.status === 429 || res.status >= 500) {
-        const err = new Error("AURX_LIVE_FALLBACK_" + res.status);
-        err.status = res.status;
-        throw err;
-      }
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-      let currentEvent = "message";
-      let dataLines = [];
-      let bufferedEvents = [];
-      let hasEmittedContent = false;
-
-      function cancelReaderQuietly() {
-        try {
-          reader.cancel().catch(function () {});
-        } catch (_err) {
-          // Ignore cancel errors
-        }
-      }
-
-      function dispatchFrame() {
-        if (!dataLines.length) {
-          currentEvent = "message";
-          return;
-        }
-        const rawData = dataLines.join("\n");
-        dataLines = [];
-        let parsed = null;
-        try {
-          parsed = JSON.parse(rawData);
-        } catch (_err) {
-          currentEvent = "message";
-          return;
-        }
-
-        const evtName = currentEvent;
-        currentEvent = "message";
-
-        if (!hasEmittedContent) {
-          if (evtName === "retrieval_empty") {
-            cancelReaderQuietly();
-            const emptyErr = new Error("AURX_LIVE_RETRIEVAL_EMPTY");
-            emptyErr.code = "RETRIEVAL_EMPTY";
-            throw emptyErr;
+    return self.ensureLoaded()
+      .catch(function () { return null; })
+      .then(function () {
+        const knownIds = self._getPortfolioDocIds();
+        if (!Array.isArray(payload.sourceIds) || !payload.sourceIds.length) {
+          const sourceList = Array.from(knownIds);
+          if (sourceList.length) {
+            payload.sourceIds = sourceList;
           }
-          if (evtName === "error") {
-            cancelReaderQuietly();
-            const streamErr = new Error((parsed && parsed.message) || "AURX_LIVE_ERROR");
-            streamErr.code = (parsed && parsed.code) || "LIVE_ERROR";
-            throw streamErr;
+        }
+
+        return fetch(baseUrl + "/chat/stream", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "text/event-stream"
+          },
+          body: JSON.stringify(payload),
+          signal: signal
+        }).then(function (res) {
+          if (!res.ok || !res.body || res.status === 429 || res.status >= 500) {
+            const err = new Error("AURX_LIVE_FALLBACK_" + res.status);
+            err.status = res.status;
+            throw err;
           }
-          if (evtName === "token") {
-            hasEmittedContent = true;
-            bufferedEvents.forEach(function (queued) {
-              onEvent(queued);
-            });
+
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = "";
+          let currentEvent = "message";
+          let dataLines = [];
+          let bufferedEvents = [];
+          let hasToken = false;
+          let hasFlushed = false;
+
+          function cancelReaderQuietly() {
+            try {
+              reader.cancel().catch(function () {});
+            } catch (_err) {
+              // Ignore cancel errors
+            }
+          }
+
+          function flushBuffered() {
+            if (hasFlushed) return;
+            hasFlushed = true;
+            for (let i = 0; i < bufferedEvents.length; i += 1) {
+              onEvent(bufferedEvents[i]);
+            }
             bufferedEvents = [];
-            onEvent({ event: evtName, data: parsed });
-            return;
           }
-          if (evtName === "done") {
-            const emptyDoneErr = new Error("AURX_LIVE_EMPTY_STREAM");
-            emptyDoneErr.code = "EMPTY_STREAM";
-            throw emptyDoneErr;
-          }
-          bufferedEvents.push({ event: evtName, data: parsed });
-          return;
-        }
 
-        onEvent({ event: evtName, data: parsed });
-      }
+          function dispatchFrame() {
+            if (!dataLines.length) {
+              currentEvent = "message";
+              return;
+            }
+            const rawData = dataLines.join("\n");
+            dataLines = [];
+            let parsed = null;
+            try {
+              parsed = JSON.parse(rawData);
+            } catch (_err) {
+              currentEvent = "message";
+              return;
+            }
 
-      function readLoop() {
-        return reader.read().then(function (result) {
-          if (result.done) {
-            dispatchFrame();
-            if (!hasEmittedContent) {
-              const noContentErr = new Error("AURX_LIVE_EMPTY_STREAM");
-              noContentErr.code = "EMPTY_STREAM";
-              throw noContentErr;
+            const evtName = currentEvent;
+            currentEvent = "message";
+
+            if (evtName === "retrieval_empty") {
+              cancelReaderQuietly();
+              const emptyErr = new Error("AURX_LIVE_RETRIEVAL_EMPTY");
+              emptyErr.code = "RETRIEVAL_EMPTY";
+              throw emptyErr;
             }
-            return;
-          }
-          buffer += decoder.decode(result.value, { stream: true });
-          const lines = buffer.split(/\r?\n/);
-          buffer = lines.pop() || "";
-          for (let i = 0; i < lines.length; i += 1) {
-            const line = lines[i];
-            if (line === "") {
-              dispatchFrame();
-            } else if (line.indexOf("event:") === 0) {
-              currentEvent = line.slice(6).trim();
-            } else if (line.indexOf("data:") === 0) {
-              dataLines.push(line.slice(5).trimStart());
+            if (evtName === "error") {
+              cancelReaderQuietly();
+              const streamErr = new Error((parsed && parsed.message) || "AURX_LIVE_ERROR");
+              streamErr.code = (parsed && parsed.code) || "LIVE_ERROR";
+              throw streamErr;
+            }
+            if (evtName === "citations") {
+              const list = Array.isArray(parsed && parsed.citations) ? parsed.citations : [];
+              for (let i = 0; i < list.length; i += 1) {
+                if (!self._isPortfolioCitation(list[i], knownIds)) {
+                  cancelReaderQuietly();
+                  const foreignErr = new Error("AURX_LIVE_FOREIGN_CITATION");
+                  foreignErr.code = "FOREIGN_CITATION";
+                  throw foreignErr;
+                }
+              }
+              bufferedEvents.push({ event: evtName, data: parsed });
+              return;
+            }
+            if (evtName === "token") {
+              hasToken = true;
+              bufferedEvents.push({ event: evtName, data: parsed });
+              return;
+            }
+            if (evtName === "done") {
+              if (!hasToken) {
+                const emptyDoneErr = new Error("AURX_LIVE_EMPTY_STREAM");
+                emptyDoneErr.code = "EMPTY_STREAM";
+                throw emptyDoneErr;
+              }
+              flushBuffered();
+              onEvent({ event: evtName, data: parsed });
+              return;
+            }
+
+            if (hasFlushed) {
+              onEvent({ event: evtName, data: parsed });
+            } else {
+              bufferedEvents.push({ event: evtName, data: parsed });
             }
           }
+
+          function readLoop() {
+            return reader.read().then(function (result) {
+              if (result.done) {
+                dispatchFrame();
+                if (!hasToken) {
+                  const noContentErr = new Error("AURX_LIVE_EMPTY_STREAM");
+                  noContentErr.code = "EMPTY_STREAM";
+                  throw noContentErr;
+                }
+                if (!hasFlushed) {
+                  flushBuffered();
+                }
+                return;
+              }
+              buffer += decoder.decode(result.value, { stream: true });
+              const lines = buffer.split(/\r?\n/);
+              buffer = lines.pop() || "";
+              for (let i = 0; i < lines.length; i += 1) {
+                const line = lines[i];
+                if (line === "") {
+                  dispatchFrame();
+                } else if (line.indexOf("event:") === 0) {
+                  currentEvent = line.slice(6).trim();
+                } else if (line.indexOf("data:") === 0) {
+                  dataLines.push(line.slice(5).trimStart());
+                }
+              }
+              return readLoop();
+            });
+          }
+
           return readLoop();
         });
-      }
-
-      return readLoop();
-    });
+      });
   };
 
   StaticAurxClient.prototype.streamStatic = function (rawQuery, minScore, onEvent, signal) {
