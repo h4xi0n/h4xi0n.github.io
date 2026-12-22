@@ -33,6 +33,7 @@
           <li><a class="nav-link" href="#experience">02.Timeline</a></li>
           <li><a class="nav-link" href="#capabilities">03.Pinout</a></li>
           <li><a class="nav-link" href="#contact">04.I/O</a></li>
+          <li><a class="nav-link" href="#arcade">05.Arcade</a></li>
         </ul>
       </nav>
 
@@ -1628,6 +1629,101 @@
             >
               <span>LinkedIn</span>
             </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 05: INTERACTIVE ARCADE // SPLIT SECOND -->
+    <section id="arcade" class="arcade-section" aria-labelledby="arcade-heading">
+      <div class="container">
+        <div class="section-header">
+          <div>
+            <p class="section-kicker">05 // INTERACTIVE ARCADE</p>
+            <h2 id="arcade-heading" class="section-title">SPLIT SECOND &mdash; Playable Survival Engine</h2>
+          </div>
+          <p class="section-desc">
+            A 60 FPS browser arcade game built with Phaser 3, React 18, TypeScript, and Zustand.
+            Every 10 seconds, the arena rules mutate across 9 survival modes.
+          </p>
+        </div>
+
+        <div class="arcade-bezel" id="arcade-bezel">
+          <div class="arcade-bar">
+            <div class="arcade-bar-meta">
+              <span class="plate-id">UNIT // SS-01</span>
+              <span class="arcade-status-pill" id="arcade-status-pill">
+                <span class="led-dot" aria-hidden="true"></span>
+                <span id="arcade-status-text">STANDBY</span>
+              </span>
+            </div>
+
+            <div class="arcade-bar-actions">
+              <button type="button" class="btn btn-secondary btn-sm" id="arcade-reload-btn" hidden>
+                <span>Restart</span>
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" id="arcade-unload-btn" hidden>
+                <span>Unload</span>
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" id="arcade-fullscreen-btn">
+                <span>Fullscreen</span>
+              </button>
+              <a
+                class="btn btn-ghost btn-sm"
+                href="games/split-second/index.html"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span>Standalone</span>
+                <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 17 17 7M7 7h10v10"></path>
+                </svg>
+              </a>
+              <a
+                class="btn btn-ghost btn-sm"
+                href="https://github.com/h4xi0n/SplitSecond-Browser-Game"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span>GitHub Repo</span>
+                <svg class="icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 17 17 7M7 7h10v10"></path>
+                </svg>
+              </a>
+            </div>
+          </div>
+
+          <div class="arcade-viewport" id="arcade-viewport">
+            <iframe
+              id="split-second-frame"
+              class="arcade-frame"
+              title="SPLIT SECOND — Playable Browser Survival Game"
+              allow="autoplay; fullscreen"
+              loading="lazy"
+              hidden
+            ></iframe>
+
+            <div class="arcade-overlay" id="arcade-overlay">
+              <div class="arcade-overlay-inner">
+                <span class="mono-tag">PHASER 3.80 &bull; REACT 18 &bull; ZUSTAND &bull; WEB AUDIO</span>
+                <h3 class="arcade-overlay-title">SPLIT SECOND</h3>
+                <p class="arcade-overlay-copy">
+                  Survive 10-second rounds as the rules shift between <strong>Don&rsquo;t Touch Red</strong>,
+                  <strong>Follow the Light</strong>, <strong>Freeze</strong>, <strong>Reverse</strong>,
+                  <strong>Safe Zone</strong>, <strong>Shrinking Ring</strong>, <strong>Laser Sweep</strong>,
+                  <strong>Dash Shatter</strong>, and <strong>Overdrive</strong>.
+                </p>
+                <button type="button" class="btn btn-primary" id="arcade-launch-btn">
+                  <span>Launch SPLIT SECOND</span>
+                  <svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="6 3 20 12 6 21 6 3"></polygon>
+                  </svg>
+                </button>
+                <p class="arcade-controls-hint">
+                  <kbd>WASD</kbd> / <kbd>Arrows</kbd> Move &bull; <kbd>Space</kbd> / <kbd>Shift</kbd> Dash &bull; <kbd>Esc</kbd> Pause &bull; Touch Supported
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </div>

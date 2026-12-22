@@ -405,6 +405,7 @@
     { label: "Section 02: Experience & Leadership Timeline", kind: "SECTION", keywords: "experience timeline 50+ interview intern mentorship consulting firebase rest bca education copilot cursor ccavenue", restoreFocus: false, action: function () { focusSectionTarget("experience"); } },
     { label: "Section 03: Capabilities Pinout Matrix", kind: "SECTION", keywords: "skills stack matrix pinout dsa rxjava espresso vitest playwright gradle git github actions docker react vite hono sqlite fts5 compose camerax media3 typescript python", restoreFocus: false, action: function () { focusSectionTarget("capabilities"); } },
     { label: "Section 04: Contact & Direct I/O", kind: "SECTION", keywords: "contact email phone 8086204028 9074042046 github linkedin", restoreFocus: false, action: function () { focusSectionTarget("contact"); } },
+    { label: "Section 05: Interactive Arcade — SPLIT SECOND", kind: "ARCADE", keywords: "split second game phaser arcade play survival", restoreFocus: false, action: function () { focusSectionTarget("arcade"); } },
     { label: "Action: Toggle Daylight Lab / Darkroom Theme", kind: "ACTION", keywords: "theme dark light mode", restoreFocus: true, action: function () { handleThemeToggle(); } },
     { label: "Action: Copy Email (arunkrishnan453@gmail.com)", kind: "ACTION", keywords: "copy email mailto", restoreFocus: true, action: function () { handleCopyEmail(); } }
   ];
@@ -1523,6 +1524,82 @@
       if (event.key === "Escape" && !aurxChatHost.hidden) {
         event.preventDefault();
         closeAurxHost(true);
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     Interactive Arcade (SPLIT SECOND)
+     ------------------------------------------------------------------------ */
+  const arcadeBezel = document.getElementById("arcade-bezel");
+  const arcadeFrame = document.getElementById("split-second-frame");
+  const arcadeOverlay = document.getElementById("arcade-overlay");
+  const arcadeLaunchBtn = document.getElementById("arcade-launch-btn");
+  const arcadeReloadBtn = document.getElementById("arcade-reload-btn");
+  const arcadeUnloadBtn = document.getElementById("arcade-unload-btn");
+  const arcadeFullscreenBtn = document.getElementById("arcade-fullscreen-btn");
+  const arcadeStatusPill = document.getElementById("arcade-status-pill");
+  const arcadeStatusText = document.getElementById("arcade-status-text");
+
+  function setArcadeRunning(isRunning) {
+    if (!arcadeFrame || !arcadeOverlay) return;
+    if (isRunning) {
+      arcadeFrame.src = "games/split-second/index.html";
+      arcadeFrame.hidden = false;
+      arcadeOverlay.hidden = true;
+      if (arcadeReloadBtn) arcadeReloadBtn.hidden = false;
+      if (arcadeUnloadBtn) arcadeUnloadBtn.hidden = false;
+      if (arcadeStatusPill) arcadeStatusPill.setAttribute("data-running", "true");
+      if (arcadeStatusText) arcadeStatusText.textContent = "RUNNING";
+      arcadeFrame.focus();
+      announce("SPLIT SECOND launched in arcade viewport");
+    } else {
+      arcadeFrame.src = "about:blank";
+      arcadeFrame.hidden = true;
+      arcadeOverlay.hidden = false;
+      if (arcadeReloadBtn) arcadeReloadBtn.hidden = true;
+      if (arcadeUnloadBtn) arcadeUnloadBtn.hidden = true;
+      if (arcadeStatusPill) arcadeStatusPill.removeAttribute("data-running");
+      if (arcadeStatusText) arcadeStatusText.textContent = "STANDBY";
+      if (arcadeLaunchBtn) arcadeLaunchBtn.focus();
+      announce("SPLIT SECOND unloaded");
+    }
+  }
+
+  if (arcadeLaunchBtn) {
+    arcadeLaunchBtn.addEventListener("click", function () {
+      setArcadeRunning(true);
+    });
+  }
+
+  if (arcadeReloadBtn && arcadeFrame) {
+    arcadeReloadBtn.addEventListener("click", function () {
+      arcadeFrame.src = "games/split-second/index.html";
+      arcadeFrame.focus();
+      announce("SPLIT SECOND restarted");
+    });
+  }
+
+  if (arcadeUnloadBtn) {
+    arcadeUnloadBtn.addEventListener("click", function () {
+      setArcadeRunning(false);
+    });
+  }
+
+  if (arcadeFullscreenBtn && arcadeBezel) {
+    arcadeFullscreenBtn.addEventListener("click", function () {
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(function () {});
+      } else if (arcadeBezel.requestFullscreen) {
+        arcadeBezel.requestFullscreen().catch(function () {});
+      }
+    });
+  }
+
+  if (arcadeFrame) {
+    arcadeFrame.addEventListener("load", function () {
+      if (!arcadeFrame.hidden) {
+        arcadeFrame.focus();
       }
     });
   }
