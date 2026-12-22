@@ -13,9 +13,6 @@
 
   const state = {
     theme: "light",
-    activeFilter: "all",
-    activeModuleId: "veas",
-    activeStageIndex: 0,
     isQuickJumpOpen: false,
     copyStatus: "idle"
   };
@@ -26,9 +23,6 @@
   const navToggle = document.getElementById("nav-toggle");
   const primaryNav = document.getElementById("primary-nav");
 
-  const filterButtons = Array.from(document.querySelectorAll(".filter-btn"));
-  const railItems = Array.from(document.querySelectorAll(".rail-item"));
-  const specSheets = Array.from(document.querySelectorAll(".spec-sheet"));
   const copyButtons = Array.from(document.querySelectorAll("[data-copy-email]"));
 
   const quickJumpTrigger = document.getElementById("quick-jump-trigger");
@@ -135,178 +129,215 @@
 
   /* ------------------------------------------------------------------------
      Systems Workbench: Domain Filter, Module Selection & Stage Inspector
+     Scoped per .workbench-section so #systems and #experiments isolate state.
      ------------------------------------------------------------------------ */
-  function setActiveStage(sheet, stageIndex, shouldAnnounce) {
-    if (!sheet) return;
-    const nodes = Array.from(sheet.querySelectorAll(".stage-node"));
-    const readout = sheet.querySelector("[data-stage-readout]");
-    if (!nodes.length || !readout) return;
+  function initWorkbench(sectionEl, defaultModuleId) {
+    if (!sectionEl) return null;
 
-    const boundedIndex = Math.max(0, Math.min(stageIndex, nodes.length - 1));
-    state.activeStageIndex = boundedIndex;
+    const filterButtons = Array.from(sectionEl.querySelectorAll(".filter-btn"));
+    const railItems = Array.from(sectionEl.querySelectorAll(".rail-item"));
+    const specSheets = Array.from(sectionEl.querySelectorAll(".spec-sheet"));
 
-    nodes.forEach(function (node, idx) {
-      node.setAttribute("aria-pressed", String(idx === boundedIndex));
-    });
+    const wbState = {
+      activeFilter: "all",
+      activeModuleId: defaultModuleId,
+      activeStageIndex: 0
+    };
 
-    const activeNode = nodes[boundedIndex];
-    const detail = activeNode.getAttribute("data-stage-detail") || "";
-    const prefixEl = readout.querySelector(".readout-prefix");
-    const textEl = readout.querySelector(".readout-text");
-    const stepNumber = String(boundedIndex + 1).padStart(2, "0");
+    function setActiveStage(sheet, stageIndex, shouldAnnounce) {
+      if (!sheet) return;
+      const nodes = Array.from(sheet.querySelectorAll(".stage-node"));
+      const readout = sheet.querySelector("[data-stage-readout]");
+      if (!nodes.length || !readout) return;
 
-    if (prefixEl) prefixEl.textContent = "STAGE " + stepNumber + " NOTE:";
-    if (textEl) textEl.textContent = detail;
+      const boundedIndex = Math.max(0, Math.min(stageIndex, nodes.length - 1));
+      wbState.activeStageIndex = boundedIndex;
 
-    if (shouldAnnounce && detail) {
-      announce("Stage " + stepNumber + ": " + detail);
-    }
-  }
+      nodes.forEach(function (node, idx) {
+        node.setAttribute("aria-pressed", String(idx === boundedIndex));
+      });
 
-  /**
-   * Activate a module tab/sheet and optionally scroll, focus, or announce it.
-   * @param {string} moduleId
-   * @param {{scrollIntoView?: boolean, scrollSheetOnMobile?: boolean, focusSheet?: boolean, announceSelection?: boolean}} [options]
-   */
-  function selectModule(moduleId, options) {
-    const opts = options || {};
-    const isSameModule = moduleId === state.activeModuleId;
-    state.activeModuleId = moduleId;
+      const activeNode = nodes[boundedIndex];
+      const detail = activeNode.getAttribute("data-stage-detail") || "";
+      const prefixEl = readout.querySelector(".readout-prefix");
+      const textEl = readout.querySelector(".readout-text");
+      const stepNumber = String(boundedIndex + 1).padStart(2, "0");
 
-    railItems.forEach(function (item) {
-      const isMatch = item.getAttribute("data-module-target") === moduleId;
-      item.setAttribute("aria-selected", String(isMatch));
-      item.setAttribute("tabindex", isMatch ? "0" : "-1");
-    });
+      if (prefixEl) prefixEl.textContent = "STAGE " + stepNumber + " NOTE:";
+      if (textEl) textEl.textContent = detail;
 
-    let activeSheet = null;
-    specSheets.forEach(function (sheet) {
-      const isMatch = sheet.getAttribute("data-module-id") === moduleId;
-      sheet.setAttribute("data-active", String(isMatch));
-      if (isMatch) {
-        activeSheet = sheet;
-        const details = sheet.querySelector(".spec-details");
-        if (details) details.open = true;
-      }
-    });
-
-    setActiveStage(activeSheet, isSameModule ? state.activeStageIndex : 0);
-
-    if (opts.scrollIntoView && activeSheet) {
-      const systemsSection = document.getElementById("systems");
-      if (systemsSection) {
-        systemsSection.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
-    } else if (opts.scrollSheetOnMobile && activeSheet) {
-      activeSheet.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
-
-    if (opts.focusSheet && activeSheet) {
-      if (!activeSheet.hasAttribute("tabindex")) {
-        activeSheet.setAttribute("tabindex", "-1");
-      }
-      activeSheet.focus({ preventScroll: true });
-    }
-
-    if (opts.announceSelection && activeSheet) {
-      const titleEl = activeSheet.querySelector(".spec-title");
-      if (titleEl) {
-        announce("Inspecting " + titleEl.textContent);
+      if (shouldAnnounce && detail) {
+        announce("Stage " + stepNumber + ": " + detail);
       }
     }
-  }
 
-  function applyFilter(category) {
-    state.activeFilter = category;
+    /**
+     * Activate a module tab/sheet and optionally scroll, focus, or announce it.
+     * @param {string} moduleId
+     * @param {{scrollIntoView?: boolean, scrollSheetOnMobile?: boolean, focusSheet?: boolean, announceSelection?: boolean}} [options]
+     */
+    function selectModule(moduleId, options) {
+      const opts = options || {};
+      const isSameModule = moduleId === wbState.activeModuleId;
+      wbState.activeModuleId = moduleId;
+
+      railItems.forEach(function (item) {
+        const isMatch = item.getAttribute("data-module-target") === moduleId;
+        item.setAttribute("aria-selected", String(isMatch));
+        item.setAttribute("tabindex", isMatch ? "0" : "-1");
+      });
+
+      let activeSheet = null;
+      specSheets.forEach(function (sheet) {
+        const isMatch = sheet.getAttribute("data-module-id") === moduleId;
+        sheet.setAttribute("data-active", String(isMatch));
+        if (isMatch) {
+          activeSheet = sheet;
+          const details = sheet.querySelector(".spec-details");
+          if (details) details.open = true;
+        }
+      });
+
+      setActiveStage(activeSheet, isSameModule ? wbState.activeStageIndex : 0);
+
+      if (opts.scrollIntoView && activeSheet) {
+        sectionEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else if (opts.scrollSheetOnMobile && activeSheet) {
+        activeSheet.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+
+      if (opts.focusSheet && activeSheet) {
+        if (!activeSheet.hasAttribute("tabindex")) {
+          activeSheet.setAttribute("tabindex", "-1");
+        }
+        activeSheet.focus({ preventScroll: true });
+      }
+
+      if (opts.announceSelection && activeSheet) {
+        const titleEl = activeSheet.querySelector(".spec-title");
+        if (titleEl) {
+          announce("Inspecting " + titleEl.textContent);
+        }
+      }
+    }
+
+    function applyFilter(category) {
+      wbState.activeFilter = category;
+
+      filterButtons.forEach(function (btn) {
+        const isMatch = btn.getAttribute("data-filter") === category;
+        btn.setAttribute("aria-pressed", String(isMatch));
+      });
+
+      let visibleCount = 0;
+      let firstVisibleId = null;
+      let isCurrentActiveVisible = false;
+
+      railItems.forEach(function (item) {
+        const itemCategory = item.getAttribute("data-category");
+        const shouldShow = category === "all" || itemCategory === category;
+        item.hidden = !shouldShow;
+
+        if (shouldShow) {
+          visibleCount += 1;
+          const targetId = item.getAttribute("data-module-target");
+          if (!firstVisibleId) firstVisibleId = targetId;
+          if (targetId === wbState.activeModuleId) isCurrentActiveVisible = true;
+        }
+      });
+
+      if (!isCurrentActiveVisible && firstVisibleId) {
+        selectModule(firstVisibleId, { announceSelection: false });
+      }
+
+      const activeFilterBtn = filterButtons.find(function (btn) {
+        return btn.getAttribute("data-filter") === category;
+      });
+      const label = category === "all"
+        ? "all domains"
+        : (activeFilterBtn ? activeFilterBtn.textContent.trim() : category);
+      const unit = visibleCount === 1 ? "module" : "modules";
+      announce("Showing " + visibleCount + " " + unit + " for " + label);
+    }
 
     filterButtons.forEach(function (btn) {
-      const isMatch = btn.getAttribute("data-filter") === category;
-      btn.setAttribute("aria-pressed", String(isMatch));
-    });
-
-    let visibleCount = 0;
-    let firstVisibleId = null;
-    let isCurrentActiveVisible = false;
-
-    railItems.forEach(function (item) {
-      const itemCategory = item.getAttribute("data-category");
-      const shouldShow = category === "all" || itemCategory === category;
-      item.hidden = !shouldShow;
-
-      if (shouldShow) {
-        visibleCount += 1;
-        const targetId = item.getAttribute("data-module-target");
-        if (!firstVisibleId) firstVisibleId = targetId;
-        if (targetId === state.activeModuleId) isCurrentActiveVisible = true;
-      }
-    });
-
-    if (!isCurrentActiveVisible && firstVisibleId) {
-      selectModule(firstVisibleId, { announceSelection: false });
-    }
-
-    const label = category === "all" ? "all domains" : category;
-    announce("Showing " + visibleCount + " modules for " + label);
-  }
-
-  filterButtons.forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      applyFilter(btn.getAttribute("data-filter") || "all");
-    });
-  });
-
-  railItems.forEach(function (item) {
-    item.addEventListener("click", function () {
-      const targetId = item.getAttribute("data-module-target");
-      if (targetId) {
-        selectModule(targetId, {
-          announceSelection: true,
-          scrollSheetOnMobile: Boolean(window.matchMedia && window.matchMedia("(max-width: 959px)").matches)
-        });
-      }
-    });
-
-    item.addEventListener("keydown", function (event) {
-      const visibleItems = railItems.filter(function (el) { return !el.hidden; });
-      const currentIndex = visibleItems.indexOf(item);
-      if (currentIndex === -1) return;
-
-      let nextIndex = null;
-      if (event.key === "ArrowDown" || event.key === "ArrowRight") {
-        nextIndex = (currentIndex + 1) % visibleItems.length;
-      } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
-        nextIndex = (currentIndex - 1 + visibleItems.length) % visibleItems.length;
-      } else if (event.key === "Home") {
-        nextIndex = 0;
-      } else if (event.key === "End") {
-        nextIndex = visibleItems.length - 1;
-      }
-
-      if (nextIndex !== null) {
-        event.preventDefault();
-        const nextItem = visibleItems[nextIndex];
-        nextItem.focus();
-        const targetId = nextItem.getAttribute("data-module-target");
-        if (targetId) selectModule(targetId, { announceSelection: true });
-      }
-    });
-  });
-
-  specSheets.forEach(function (sheet) {
-    const moduleId = sheet.getAttribute("data-module-id");
-    sheet.setAttribute("role", "tabpanel");
-    if (moduleId) {
-      sheet.setAttribute("aria-labelledby", "tab-" + moduleId);
-    }
-
-    const nodes = Array.from(sheet.querySelectorAll(".stage-node"));
-    nodes.forEach(function (node) {
-      node.addEventListener("click", function () {
-        const idx = parseInt(node.getAttribute("data-stage-index") || "0", 10);
-        setActiveStage(sheet, idx, true);
+      btn.addEventListener("click", function () {
+        applyFilter(btn.getAttribute("data-filter") || "all");
       });
     });
-  });
+
+    railItems.forEach(function (item) {
+      item.addEventListener("click", function () {
+        const targetId = item.getAttribute("data-module-target");
+        if (targetId) {
+          selectModule(targetId, {
+            announceSelection: true,
+            scrollSheetOnMobile: Boolean(window.matchMedia && window.matchMedia("(max-width: 959px)").matches)
+          });
+        }
+      });
+
+      item.addEventListener("keydown", function (event) {
+        const visibleItems = railItems.filter(function (el) { return !el.hidden; });
+        const currentIndex = visibleItems.indexOf(item);
+        if (currentIndex === -1) return;
+
+        let nextIndex = null;
+        if (event.key === "ArrowDown" || event.key === "ArrowRight") {
+          nextIndex = (currentIndex + 1) % visibleItems.length;
+        } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
+          nextIndex = (currentIndex - 1 + visibleItems.length) % visibleItems.length;
+        } else if (event.key === "Home") {
+          nextIndex = 0;
+        } else if (event.key === "End") {
+          nextIndex = visibleItems.length - 1;
+        }
+
+        if (nextIndex !== null) {
+          event.preventDefault();
+          const nextItem = visibleItems[nextIndex];
+          nextItem.focus();
+          const targetId = nextItem.getAttribute("data-module-target");
+          if (targetId) selectModule(targetId, { announceSelection: true });
+        }
+      });
+    });
+
+    specSheets.forEach(function (sheet) {
+      const moduleId = sheet.getAttribute("data-module-id");
+      sheet.setAttribute("role", "tabpanel");
+      if (moduleId) {
+        sheet.setAttribute("aria-labelledby", "tab-" + moduleId);
+      }
+
+      const nodes = Array.from(sheet.querySelectorAll(".stage-node"));
+      nodes.forEach(function (node) {
+        node.addEventListener("click", function () {
+          const idx = parseInt(node.getAttribute("data-stage-index") || "0", 10);
+          setActiveStage(sheet, idx, true);
+        });
+      });
+    });
+
+    return {
+      sectionEl: sectionEl,
+      selectModule: selectModule,
+      applyFilter: applyFilter
+    };
+  }
+
+  const systemsWorkbench = initWorkbench(document.getElementById("systems"), "video-sdk");
+  const experimentsWorkbench = initWorkbench(document.getElementById("experiments"), "veas");
+
+  function jumpToModule(workbench, moduleId) {
+    if (!workbench) return;
+    workbench.applyFilter("all");
+    workbench.selectModule(moduleId, {
+      scrollIntoView: true,
+      announceSelection: true,
+      focusSheet: true
+    });
+  }
 
   /* ------------------------------------------------------------------------
      Copy Email with Clipboard + Fallback
@@ -394,18 +425,21 @@
   }
 
   const quickJumpCatalog = [
-    { label: "MOD-01: Video Editor Agent System (VEAS)", kind: "OSS MODULE", keywords: "veas ffmpeg whisper pyscenedetect ai video", restoreFocus: false, action: function () { applyFilter("all"); selectModule("veas", { scrollIntoView: true, announceSelection: true, focusSheet: true }); } },
-    { label: "MOD-02: MAS Cursor Framework", kind: "OSS MODULE", keywords: "mas cursor multi-agent sdlc handoffs lite 31 agents 35 skills 6-tier adaptive review a11y i18n compliance android ios react native", restoreFocus: false, action: function () { applyFilter("all"); selectModule("mas", { scrollIntoView: true, announceSelection: true, focusSheet: true }); } },
-    { label: "MOD-03: Modular Mobile Video Editor SDK", kind: "MEDIA MODULE", keywords: "sdk api design java kotlin opengl lut mediacodec multi-lens trim consulting", restoreFocus: false, action: function () { applyFilter("all"); selectModule("video-sdk", { scrollIntoView: true, announceSelection: true, focusSheet: true }); } },
-    { label: "MOD-04: High-Scale Consumer Video & Streaming Platform", kind: "MEDIA MODULE", keywords: "streaming cold start oauth oidc ccavenue billing gitlab jenkins copilot cursor", restoreFocus: false, action: function () { applyFilter("all"); selectModule("streaming", { scrollIntoView: true, announceSelection: true, focusSheet: true }); } },
-    { label: "MOD-05: Enterprise Mobility & Device Security", kind: "SECURITY MODULE", keywords: "mdm dpm java kotlin kiosk wifi samsung zebra kyocera mvvm", restoreFocus: false, action: function () { applyFilter("all"); selectModule("enterprise-mdm", { scrollIntoView: true, announceSelection: true, focusSheet: true }); } },
-    { label: "MOD-06: Role-Based Parental & Device Control", kind: "SECURITY MODULE", keywords: "parental child core kotlin clean modular architecture rest apis", restoreFocus: false, action: function () { applyFilter("all"); selectModule("parental-ctrl", { scrollIntoView: true, announceSelection: true, focusSheet: true }); } },
-    { label: "MOD-07: AURX.AI (AURX.CHAT) — Grounded Engineering Intelligence & Embeddable RAG", kind: "OSS MODULE", keywords: "aurx aurx.chat rag nvidia nim gemini openai anthropic ollama hono sse sqlite fts5 bm25 cosine rrf ast-aware rbac acl redaction xss pwa react web component shadow dom arun krishnan", restoreFocus: false, action: function () { applyFilter("all"); selectModule("aurx", { scrollIntoView: true, announceSelection: true, focusSheet: true }); } },
+    { label: "PROD-01: Modular Mobile Video Editor SDK", kind: "MEDIA MODULE", keywords: "sdk api design java kotlin opengl lut mediacodec multi-lens trim consulting production", restoreFocus: false, action: function () { jumpToModule(systemsWorkbench, "video-sdk"); } },
+    { label: "PROD-02: High-Scale Consumer Video & Streaming Platform", kind: "MEDIA MODULE", keywords: "streaming cold start oauth oidc ccavenue billing gitlab jenkins copilot cursor production", restoreFocus: false, action: function () { jumpToModule(systemsWorkbench, "streaming"); } },
+    { label: "PROD-03: Enterprise Mobility & Device Security", kind: "SECURITY MODULE", keywords: "mdm dpm java kotlin kiosk wifi samsung zebra kyocera mvvm production", restoreFocus: false, action: function () { jumpToModule(systemsWorkbench, "enterprise-mdm"); } },
+    { label: "PROD-04: Role-Based Parental & Device Control", kind: "SECURITY MODULE", keywords: "parental child core kotlin clean modular architecture rest apis production", restoreFocus: false, action: function () { jumpToModule(systemsWorkbench, "parental-ctrl"); } },
+    { label: "EXP-01: Video Editor Agent System (VEAS)", kind: "OSS MODULE", keywords: "veas ffmpeg whisper pyscenedetect ai video labs experiments", restoreFocus: false, action: function () { jumpToModule(experimentsWorkbench, "veas"); } },
+    { label: "EXP-02: MAS Cursor Framework", kind: "OSS MODULE", keywords: "mas cursor multi-agent sdlc handoffs lite 31 agents 35 skills 6-tier adaptive review a11y i18n compliance android ios react native labs", restoreFocus: false, action: function () { jumpToModule(experimentsWorkbench, "mas"); } },
+    { label: "EXP-03: AURX.AI (AURX.CHAT) — Grounded Engineering Intelligence & Embeddable RAG", kind: "OSS MODULE", keywords: "aurx aurx.chat rag nvidia nim gemini openai anthropic ollama hono sse sqlite fts5 bm25 cosine rrf ast-aware rbac acl redaction xss pwa react web component shadow dom arun krishnan labs", restoreFocus: false, action: function () { jumpToModule(experimentsWorkbench, "aurx"); } },
+    { label: "EXP-04: SPLIT SECOND — Playable Survival Engine", kind: "OSS MODULE", keywords: "split second game phaser 3 react typescript zustand web audio survival arcade labs experiments", restoreFocus: false, action: function () { jumpToModule(experimentsWorkbench, "split-second"); } },
     { label: "Section 00: Spec Masthead & Summary", kind: "SECTION", keywords: "about hero summary bca education rag llm multi-agent code review leadership h4xi0n.github.io", restoreFocus: false, action: function () { focusSectionTarget("about"); } },
-    { label: "Section 02: Experience & Leadership Timeline", kind: "SECTION", keywords: "experience timeline 50+ interview intern mentorship consulting firebase rest bca education copilot cursor ccavenue", restoreFocus: false, action: function () { focusSectionTarget("experience"); } },
-    { label: "Section 03: Capabilities Pinout Matrix", kind: "SECTION", keywords: "skills stack matrix pinout dsa rxjava espresso vitest playwright gradle git github actions docker react vite hono sqlite fts5 compose camerax media3 typescript python", restoreFocus: false, action: function () { focusSectionTarget("capabilities"); } },
-    { label: "Section 04: Contact & Direct I/O", kind: "SECTION", keywords: "contact email phone 8086204028 9074042046 github linkedin", restoreFocus: false, action: function () { focusSectionTarget("contact"); } },
-    { label: "Section 05: Interactive Arcade — SPLIT SECOND", kind: "ARCADE", keywords: "split second game phaser arcade play survival", restoreFocus: false, action: function () { focusSectionTarget("arcade"); } },
+    { label: "Section 01: Production & Client Engineering", kind: "SECTION", keywords: "systems production client enterprise media security video sdk streaming mdm parental", restoreFocus: false, action: function () { focusSectionTarget("systems"); } },
+    { label: "Section 02: Open-Source Labs & Experiments", kind: "SECTION", keywords: "experiments labs github oss veas mas aurx split second", restoreFocus: false, action: function () { focusSectionTarget("experiments"); } },
+    { label: "Section 03: Experience & Leadership Timeline", kind: "SECTION", keywords: "experience timeline 50+ interview intern mentorship consulting firebase rest bca education copilot cursor ccavenue", restoreFocus: false, action: function () { focusSectionTarget("experience"); } },
+    { label: "Section 04: Capabilities Pinout Matrix", kind: "SECTION", keywords: "skills stack matrix pinout dsa rxjava espresso vitest playwright gradle git github actions docker react vite hono sqlite fts5 compose camerax media3 typescript python", restoreFocus: false, action: function () { focusSectionTarget("capabilities"); } },
+    { label: "Section 05: Contact & Direct I/O", kind: "SECTION", keywords: "contact email phone 8086204028 9074042046 github linkedin", restoreFocus: false, action: function () { focusSectionTarget("contact"); } },
+    { label: "Section 06: Interactive Arcade — SPLIT SECOND", kind: "ARCADE", keywords: "split second game phaser arcade play survival", restoreFocus: false, action: function () { focusSectionTarget("arcade"); } },
     { label: "Action: Toggle Daylight Lab / Darkroom Theme", kind: "ACTION", keywords: "theme dark light mode", restoreFocus: true, action: function () { handleThemeToggle(); } },
     { label: "Action: Copy Email (arunkrishnan453@gmail.com)", kind: "ACTION", keywords: "copy email mailto", restoreFocus: true, action: function () { handleCopyEmail(); } }
   ];
@@ -621,10 +655,11 @@
 
   const AURX_DOMAIN_IDS = [
     "log-01", "log-02", "log-03", "pin-01", "pin-02", "pin-03", "pin-04",
-    "pin-05", "pin-06", "edu-01", "ak-08", "veas", "mas", "aurx", "dpm", "mediacodec",
-    "glsl", "opengl", "lut", "ffmpeg", "bca", "oauth", "oidc", "mvvm",
-    "kotlin", "java", "python", "samsung", "zebra", "kyocera", "ccavenue",
-    "firebase", "cursor", "copilot", "rxjava", "espresso", "junit", "mockito"
+    "pin-05", "pin-06", "edu-01", "ak-08", "veas", "mas", "aurx", "split-second",
+    "phaser", "zustand", "dpm", "mediacodec", "glsl", "opengl", "lut", "ffmpeg",
+    "bca", "oauth", "oidc", "mvvm", "kotlin", "java", "python", "samsung",
+    "zebra", "kyocera", "ccavenue", "firebase", "cursor", "copilot", "rxjava",
+    "espresso", "junit", "mockito"
   ];
 
   function aurxSanitizeQuery(raw) {
@@ -1531,6 +1566,7 @@
   /* ------------------------------------------------------------------------
      Interactive Arcade (SPLIT SECOND)
      ------------------------------------------------------------------------ */
+  const arcadeSection = document.getElementById("arcade");
   const arcadeBezel = document.getElementById("arcade-bezel");
   const arcadeFrame = document.getElementById("split-second-frame");
   const arcadeOverlay = document.getElementById("arcade-overlay");
@@ -1540,29 +1576,85 @@
   const arcadeFullscreenBtn = document.getElementById("arcade-fullscreen-btn");
   const arcadeStatusPill = document.getElementById("arcade-status-pill");
   const arcadeStatusText = document.getElementById("arcade-status-text");
+  const arcadeControlsHint = arcadeOverlay ? arcadeOverlay.querySelector(".arcade-controls-hint") : null;
+  const arcadeDefaultHintHtml = arcadeControlsHint ? arcadeControlsHint.innerHTML : "";
+  const ARCADE_LOAD_TIMEOUT_MS = 12000;
+  let arcadeLoadTimer = null;
+
+  function clearArcadeLoadTimer() {
+    if (arcadeLoadTimer !== null) {
+      window.clearTimeout(arcadeLoadTimer);
+      arcadeLoadTimer = null;
+    }
+  }
+
+  function restoreArcadeHint() {
+    if (arcadeControlsHint) {
+      arcadeControlsHint.innerHTML = arcadeDefaultHintHtml;
+    }
+  }
+
+  function handleArcadeLoadFailure() {
+    if (!arcadeFrame || !arcadeOverlay || arcadeFrame.hidden) return;
+    clearArcadeLoadTimer();
+    arcadeFrame.hidden = true;
+    arcadeFrame.src = "about:blank";
+    arcadeOverlay.hidden = false;
+    if (arcadeReloadBtn) arcadeReloadBtn.hidden = true;
+    if (arcadeUnloadBtn) arcadeUnloadBtn.hidden = true;
+    if (arcadeStatusPill) arcadeStatusPill.removeAttribute("data-running");
+    if (arcadeStatusText) arcadeStatusText.textContent = "ERROR";
+    if (arcadeControlsHint) {
+      arcadeControlsHint.textContent = "Unable to load SPLIT SECOND. Activate Launch SPLIT SECOND to retry or open Standalone.";
+    }
+    if (arcadeLaunchBtn) arcadeLaunchBtn.focus({ preventScroll: true });
+    announce("Failed to load SPLIT SECOND. Activate Launch SPLIT SECOND to retry.");
+  }
+
+  function startArcadeLoad(announcement) {
+    if (!arcadeFrame || !arcadeOverlay) return;
+    clearArcadeLoadTimer();
+    restoreArcadeHint();
+    arcadeFrame.hidden = false;
+    arcadeOverlay.hidden = true;
+    if (arcadeReloadBtn) arcadeReloadBtn.hidden = false;
+    if (arcadeUnloadBtn) arcadeUnloadBtn.hidden = false;
+    if (arcadeStatusPill) arcadeStatusPill.removeAttribute("data-running");
+    if (arcadeStatusText) arcadeStatusText.textContent = "LOADING";
+    arcadeLoadTimer = window.setTimeout(handleArcadeLoadFailure, ARCADE_LOAD_TIMEOUT_MS);
+    arcadeFrame.src = "games/split-second/index.html";
+    arcadeFrame.focus({ preventScroll: true });
+    announce(announcement);
+  }
 
   function setArcadeRunning(isRunning) {
     if (!arcadeFrame || !arcadeOverlay) return;
     if (isRunning) {
-      arcadeFrame.src = "games/split-second/index.html";
-      arcadeFrame.hidden = false;
-      arcadeOverlay.hidden = true;
-      if (arcadeReloadBtn) arcadeReloadBtn.hidden = false;
-      if (arcadeUnloadBtn) arcadeUnloadBtn.hidden = false;
-      if (arcadeStatusPill) arcadeStatusPill.setAttribute("data-running", "true");
-      if (arcadeStatusText) arcadeStatusText.textContent = "RUNNING";
-      arcadeFrame.focus();
-      announce("SPLIT SECOND launched in arcade viewport");
+      startArcadeLoad("Loading SPLIT SECOND in arcade viewport");
     } else {
-      arcadeFrame.src = "about:blank";
+      clearArcadeLoadTimer();
+      restoreArcadeHint();
       arcadeFrame.hidden = true;
+      arcadeFrame.src = "about:blank";
       arcadeOverlay.hidden = false;
       if (arcadeReloadBtn) arcadeReloadBtn.hidden = true;
       if (arcadeUnloadBtn) arcadeUnloadBtn.hidden = true;
       if (arcadeStatusPill) arcadeStatusPill.removeAttribute("data-running");
       if (arcadeStatusText) arcadeStatusText.textContent = "STANDBY";
-      if (arcadeLaunchBtn) arcadeLaunchBtn.focus();
+      if (arcadeLaunchBtn) arcadeLaunchBtn.focus({ preventScroll: true });
       announce("SPLIT SECOND unloaded");
+    }
+  }
+
+  function syncArcadeFullscreenState() {
+    if (!arcadeFullscreenBtn) return;
+    const isFullscreen = Boolean(document.fullscreenElement && (!arcadeBezel || document.fullscreenElement === arcadeBezel));
+    arcadeFullscreenBtn.setAttribute("aria-pressed", String(isFullscreen));
+    const labelSpan = arcadeFullscreenBtn.querySelector("span");
+    if (labelSpan) {
+      labelSpan.textContent = isFullscreen ? "Exit Fullscreen" : "Fullscreen";
+    } else {
+      arcadeFullscreenBtn.textContent = isFullscreen ? "Exit Fullscreen" : "Fullscreen";
     }
   }
 
@@ -1574,9 +1666,7 @@
 
   if (arcadeReloadBtn && arcadeFrame) {
     arcadeReloadBtn.addEventListener("click", function () {
-      arcadeFrame.src = "games/split-second/index.html";
-      arcadeFrame.focus();
-      announce("SPLIT SECOND restarted");
+      startArcadeLoad("Restarting SPLIT SECOND in arcade viewport");
     });
   }
 
@@ -1596,14 +1686,46 @@
     });
   }
 
+  document.addEventListener("fullscreenchange", syncArcadeFullscreenState);
+  syncArcadeFullscreenState();
+
+  document.querySelectorAll('a[href="#arcade"]').forEach(function (link) {
+    link.addEventListener("click", function (event) {
+      if (!arcadeSection) return;
+      event.preventDefault();
+      arcadeSection.scrollIntoView({ behavior: "smooth" });
+      const shouldAutoLaunch = link.getAttribute("data-arcade-autolaunch") === "true";
+      if (shouldAutoLaunch) {
+        if (arcadeFrame && arcadeFrame.hidden) {
+          setArcadeRunning(true);
+        } else if (arcadeFrame) {
+          arcadeFrame.focus({ preventScroll: true });
+        }
+      } else if (arcadeFrame && !arcadeFrame.hidden) {
+        arcadeFrame.focus({ preventScroll: true });
+      } else if (arcadeLaunchBtn) {
+        arcadeLaunchBtn.focus({ preventScroll: true });
+      }
+    });
+  });
+
   if (arcadeFrame) {
     arcadeFrame.addEventListener("load", function () {
       if (!arcadeFrame.hidden) {
-        arcadeFrame.focus();
+        clearArcadeLoadTimer();
+        if (arcadeStatusPill) arcadeStatusPill.setAttribute("data-running", "true");
+        if (arcadeStatusText) arcadeStatusText.textContent = "RUNNING";
+        arcadeFrame.focus({ preventScroll: true });
+        announce("SPLIT SECOND running in arcade viewport");
       }
+    });
+
+    arcadeFrame.addEventListener("error", function () {
+      handleArcadeLoadFailure();
     });
   }
 
   applyTheme(resolveInitialTheme(), false);
-  selectModule("veas", { announceSelection: false });
+  if (systemsWorkbench) systemsWorkbench.selectModule("video-sdk", { announceSelection: false });
+  if (experimentsWorkbench) experimentsWorkbench.selectModule("veas", { announceSelection: false });
 })();

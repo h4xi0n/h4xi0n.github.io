@@ -281,7 +281,7 @@ a:hover {
   background-color: var(--bg-hover);
 }
 
-@media (min-width: 860px) {
+@media (min-width: 1120px) {
   .primary-nav {
     display: block;
     position: static;
@@ -289,7 +289,11 @@ a:hover {
   .nav-list {
     flex-direction: row;
     align-items: center;
-    gap: 4px;
+    gap: 2px;
+  }
+  .nav-link {
+    padding: 0 10px;
+    font-size: 0.82rem;
   }
   .nav-toggle {
     display: none !important;
@@ -403,6 +407,7 @@ html:not(.js-enabled) .nav-list {
 
 #about,
 #systems,
+#experiments,
 #arcade,
 #experience,
 #capabilities,
