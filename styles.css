@@ -933,8 +933,14 @@ html:not(.js-enabled) .nav-list {
 @media (min-width: 768px) {
   .spec-header {
     flex-direction: row;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: flex-start;
+  }
+
+  .spec-header > div:not(.spec-header-actions) {
+    flex: 1 1 360px;
+    min-width: 0;
   }
 }
 
@@ -970,7 +976,8 @@ html:not(.js-enabled) .nav-list {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  flex-shrink: 0;
+  flex: 0 1 auto;
+  max-width: 100%;
 }
 
 .headline-metric {
